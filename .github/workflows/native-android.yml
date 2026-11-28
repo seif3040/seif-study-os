@@ -43,7 +43,7 @@ jobs:
           npm install --legacy-peer-deps
           npx expo install --fix --npm
       - name: Test timer behavior when backgrounded or paused
-        run: node --experimental-strip-types --test mobile/scripts/focus-time.test.mjs
+        run: node --experimental-strip-types --test mobile/scripts/focus-time.test.mjs mobile/scripts/update-feed.test.mjs
       - name: Type check native screens against live API contract
         run: cd mobile && node scripts/check.cjs
       - name: Verify native JavaScript bundle before Android compilation
@@ -69,10 +69,29 @@ jobs:
           ./gradlew :app:assembleRelease --no-daemon --build-cache -PreactNativeArchitectures=arm64-v8a,x86_64
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk
           cp app/build/outputs/apk/release/app-release.apk ../seif-study-native.apk
+      - name: Prepare versioned update feed
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, re, shutil, subprocess
+          apk = pathlib.Path("mobile/seif-study-native.apk")
+          badging = subprocess.check_output([os.environ["ANDROID_HOME"] + "/build-tools/36.0.0/aapt", "dump", "badging", str(apk)], text=True)
+          code = int(re.search(r"versionCode='(\d+)'", badging).group(1))
+          version = re.search(r"versionName='([^']+)'", badging).group(1)
+          with apk.open("rb") as stream: checksum = hashlib.file_digest(stream, "sha256").hexdigest()
+          filename = "seif-study-native-" + str(code) + ".apk"
+          shutil.copyfile(apk, apk.with_name(filename))
+          data = {"schema":1,"packageName":"com.seifstudy.os","version":version,"versionCode":code,"sha256":checksum,"size":apk.stat().st_size,
+            "url":"https://github.com/seif3040/seif-study-os/releases/download/native-android-preview/" + filename,
+            "releaseNotes":"تحسينات وإصلاحات لـ Seif Study. حمّل التحديث جوّه التطبيق، وبعد التحقق من الملف كمّل التثبيت من شاشة أندرويد."}
+          pathlib.Path("mobile/update.json").write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: native-apk
-          path: mobile/seif-study-native.apk
+          path: |
+            mobile/seif-study-native.apk
+            mobile/update.json
           if-no-files-found: error
           retention-days: 14
       - name: Enable cloud emulator acceleration
@@ -100,7 +119,9 @@ jobs:
           if ! gh release view native-android-preview --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release create native-android-preview --prerelease --title "Seif Study Native Android" --notes "Independent React Native app. Native login, study tools and shared account data. Device verification in progress." --target "$GITHUB_SHA"
           fi
-          gh release upload native-android-preview mobile/seif-study-native.apk --clobber
+          gh release upload native-android-preview mobile/seif-study-native.apk mobile/seif-study-native-[0-9]*.apk --clobber
+          gh release upload native-android-preview mobile/update.json --clobber
+          gh release edit native-android-preview --title "Seif Study" --notes "Seif Study Native Android. Signed release with in-app update checks, download progress, SHA-256 and signing-certificate verification. Installation uses Android confirmation."
       - name: Remove private signing material
         if: always()
         run: rm -f "$ANDROID_KEYSTORE_PATH"

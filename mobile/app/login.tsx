@@ -19,7 +19,7 @@ export default function LoginScreen() {
   return <ScreenContainer style={styles.container}>
     <View style={styles.card}>
       <View style={styles.logo}><Text style={styles.logoText}>✦</Text></View>
-      <Text style={styles.title}>Seif Study OS</Text>
+      <Text style={styles.title}>Seif Study</Text>
       <Text style={styles.subtitle}>مذاكرتك في جيبك، وكل إنجازاتك محفوظة على نفس حسابك.</Text>
       <Text style={styles.label}>البريد</Text>
       <TextInput value="seif94803@gmail.com" editable={false} style={[styles.input, styles.ltr]} />

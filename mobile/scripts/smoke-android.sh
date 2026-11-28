@@ -2,6 +2,7 @@
 set -euo pipefail
 mkdir -p "$GITHUB_WORKSPACE/native-smoke"
 adb install -r "$GITHUB_WORKSPACE/mobile/seif-study-native.apk"
+adb shell dumpsys package com.seifstudy.os | grep android.permission.REQUEST_INSTALL_PACKAGES
 adb logcat -c
 adb shell am start -W -n com.seifstudy.os/.MainActivity
 for attempt in $(seq 1 30); do

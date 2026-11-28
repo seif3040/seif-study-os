@@ -1,4 +1,5 @@
 import "react-native-gesture-handler";
+import { NativeAppUpdates } from "@/components/NativeAppUpdates";
 import { QueryClient, QueryClientProvider, QueryCache, MutationCache } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -22,7 +23,7 @@ export default function RootLayout() {
     defaultOptions: { queries: { retry: 1, staleTime: 30000 }, mutations: { retry: false } },
   }));
   return <SafeAreaProvider><trpc.Provider client={trpcClient} queryClient={queryClient}>
-    <QueryClientProvider client={queryClient}><MobileAuthProvider><StatusBar style="dark" /><AuthenticatedStack /></MobileAuthProvider></QueryClientProvider>
+    <QueryClientProvider client={queryClient}><MobileAuthProvider><NativeAppUpdates><StatusBar style="dark" /><AuthenticatedStack /></NativeAppUpdates></MobileAuthProvider></QueryClientProvider>
   </trpc.Provider></SafeAreaProvider>;
 }
 function AuthenticatedStack() {

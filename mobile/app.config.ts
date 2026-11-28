@@ -1,9 +1,9 @@
 import type { ExpoConfig } from "expo/config";
 
 const config: ExpoConfig = {
-  name: "Seif Study OS",
+  name: "Seif Study",
   slug: "seif-study-os-mobile",
-  version: "2.0.0",
+  version: "2.0.1",
   newArchEnabled: false,
   orientation: "portrait",
   userInterfaceStyle: "automatic",
@@ -18,7 +18,7 @@ const config: ExpoConfig = {
   extra: {
     apiBaseUrl: process.env.EXPO_PUBLIC_API_BASE_URL ?? "https://seif-study-os.vercel.app",
   },
-  plugins: ["expo-router", "expo-secure-store", "expo-notifications"],
+  plugins: ["expo-router", "expo-secure-store", "expo-notifications", "./plugins/with-native-updates.cjs"],
 };
 
 export default config;
