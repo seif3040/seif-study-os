@@ -1,3 +1,4 @@
+import DownloadApp from "@/components/DownloadApp";
 import { useAuth } from "@/_core/hooks/useAuth";
 import NavigationSettings from "@/components/NavigationSettings";
 import { useState, type FormEvent } from "react";
@@ -28,6 +29,10 @@ export default function Settings() {
   const videoReward = rates.data?.find(item => item.key === "video_block");
   return <div className="space-y-5">
     <PageHeader title="الإعدادات" description="عدّل مظهر الموقع وأسعار الهدايا ومكافآت Coins." />
+    <section className="surface flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
+      <div className="min-w-0"><h2 className="text-lg font-bold">تطبيق أندرويد</h2><p className="text-sm text-muted-foreground">نزّل سيف ستودي على موبايلك.</p></div>
+      <DownloadApp />
+    </section>
     <ThemePicker />
     {isAdmin && <section className="surface space-y-2 p-5">
       <h2 className="text-lg font-bold">مكافأة فيديو المذاكرة</h2>
