@@ -1,0 +1,24 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.seifstudy.os'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.seifstudy.os'
+        minSdk 23
+        targetSdk 35
+        versionCode (System.getenv('ANDROID_VERSION_CODE') ?: '1').toInteger()
+        versionName "1.0." + (System.getenv('ANDROID_VERSION_CODE') ?: '1')
+    }
+    signingConfigs {
+        release {
+            storeFile file(System.getenv('ANDROID_KEYSTORE_PATH') ?: '../release.p12')
+            storePassword System.getenv('ANDROID_SIGNING_PASSWORD')
+            keyAlias 'seif-study'
+            keyPassword System.getenv('ANDROID_SIGNING_PASSWORD')
+            storeType 'PKCS12'
+        }
+    }
+    buildTypes { release { signingConfig signingConfigs.release; minifyEnabled false } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies { implementation 'androidx.browser:browser:1.8.0' }

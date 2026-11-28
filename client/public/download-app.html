@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#171d3f"><title>تنزيل تطبيق سيف ستودي</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#f5f6fa;color:#171d3f;font:18px/1.8 system-ui,sans-serif;min-height:100dvh;display:grid;place-items:center;padding:24px}main{background:white;max-width:520px;width:100%;padding:32px;border-radius:24px;box-shadow:0 12px 48px #171d3f12}img{width:80px;height:80px}h1{font-size:28px;margin:18px 0 8px}p{margin:12px 0}a.button{display:block;background:#171d3f;color:white;text-align:center;padding:12px 20px;border-radius:14px;text-decoration:none;font-weight:700;margin-top:24px}a{color:#234ba8}small{display:block;font-size:15px;color:#556;line-height:1.8}#status{min-height:1.8em}</style></head><body><main>
+<img src="/study-logo.svg" alt=""><h1>سيف ستودي على موبايلك</h1>
+<p>نفس حسابك ومذاكرتك، في تطبيق أندرويد خفيف. تحديثات الموقع بتوصلك جوّه التطبيق.</p>
+<a class="button" href="https://github.com/seif3040/seif-study-os/releases/download/android-latest/seif-study.apk" id="download">تنزيل التطبيق APK</a>
+<p id="status" role="status"></p>
+<small>بعد التنزيل، افتح الملف من الموبايل ووافق على التثبيت من المتصفح لو أندرويد طلب ده. التطبيق بيستخدم Chrome أو متصفح متوافق مثبت عندك.</small>
+<p><a href="/">الرجوع للموقع</a></p>
+<script>
+fetch('https://api.github.com/repos/seif3040/seif-study-os/releases/tags/android-latest').then(r=>{if(!r.ok)return;return r.json()}).then(data=>{if(!data)return;const asset=data.assets?.find(a=>a.name==='seif-study.apk');if(asset)document.getElementById('status').textContent='حجم التطبيق '+(asset.size/1048576).toFixed(1)+' ميجابايت';}).catch(()=>{});
+</script></main></body></html>
