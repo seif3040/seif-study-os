@@ -3,6 +3,7 @@ import {useVideoPlayer} from "expo-video";
 import {useEvent} from "expo";
 import {Pressable,Text,View} from "react-native";
 import catalog from "@/assets/quran-catalog.json";
+import {useMobileAuth} from "@/hooks/use-mobile-auth";
 import {colors} from "@/constants/theme";
 type Controls={active:number,reader:number,shuffle:boolean,playing:boolean,error:string,play:(id:number)=>void,selectReader:(index:number)=>void,toggle:()=>void,next:()=>void,previous:()=>void,toggleShuffle:()=>void};
 const Context=createContext<Controls|null>(null);
@@ -10,6 +11,8 @@ export function useQuran(){const c=useContext(Context);if(!c)throw Error("Missin
 export function QuranProvider({children}:PropsWithChildren){
  const [active,setActive]=useState(0),[reader,setReader]=useState(0),[shuffle,setShuffle]=useState(false),[error,setError]=useState("");
  const player=useVideoPlayer(null);
+ const {authenticated}=useMobileAuth();
+ useEffect(()=>{if(!authenticated){player.pause();setActive(0)}},[authenticated,player]);
  const {isPlaying}=useEvent(player,"playingChange",{isPlaying:player.playing});
  const {status}=useEvent(player,"statusChange",{status:player.status});
  function next(){setActive(id=>shuffle?((id+1+Math.floor(Math.random()*113))%114)+1:Math.min(114,id+1));}

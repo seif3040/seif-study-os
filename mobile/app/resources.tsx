@@ -13,6 +13,9 @@ export default function Resources() {
   const save = trpc.planner.saveStudyResource.useMutation({ onSuccess: () => { setTitle(""); setAnswer(""); void utils.planner.list.invalidate(); } });
   const [title, setTitle] = useState("");
   const [answer, setAnswer] = useState("");
+  const [bookId,setBookId]=useState(""),[pages,setPages]=useState(""),[platform,setPlatform]=useState(""),[url,setUrl]=useState("");
+  const [online,setOnline]=useState(false);
+
   const [subjectId, setSubjectId] = useState<number>();
   const [lessonId, setLessonId] = useState<number>();
   const resources = planner.data?.resources;
@@ -33,6 +36,15 @@ export default function Resources() {
     {tab === "homework" && <>
       {(resources?.homework ?? []).map(item => <Card key={item.id}><Text style={ui.heading}>{lessonName(item.lessonId)}</Text><Text style={ui.text}>{item.prompt}</Text><Text style={ui.muted}>{item.kind === "online" ? item.platform : "صفحات " + item.pages}</Text>{item.kind === "online" && <Action title="فتح الواجب داخل التطبيق" onPress={() => router.push({ pathname: "/video", params: { url: item.url } })} />}</Card>)}
       {!resources?.homework.length && <Text style={ui.muted}>مفيش واجبات محفوظة.</Text>}
+ <Card><Text style={ui.heading}>إضافة واجب</Text><Action title={online?"النوع: أونلاين · تغيير لكتاب":"النوع: كتاب · تغيير لأونلاين"} onPress={()=>setOnline(!online)}/>
+ <Field value={title} onChangeText={setTitle} maxLength={900} multiline placeholder="المطلوب في الواجب"/>
+ <View style={ui.chips}>{subjects.map(s=><Pressable key={s.id} onPress={()=>{setSubjectId(s.id);setLessonId(undefined)}}><Text style={[ui.link,s.id===subjectId&&{textDecorationLine:"underline"}]}>{s.title}</Text></Pressable>)}</View>
+ {(plan.data?.rows??[]).filter(r=>r.subject.id===subjectId&&r.lesson).map(r=><Action key={r.lesson!.id} title={(lessonId===r.lesson!.id?"✓ ":"")+r.lesson!.title} onPress={()=>setLessonId(r.lesson!.id)}/>)}
+ {online?<><Field value={platform} onChangeText={setPlatform} maxLength={180} placeholder="اسم المنصة"/><Field value={url} onChangeText={setUrl} maxLength={2000} autoCapitalize="none" placeholder="رابط الواجب https://"/></>:<>
+ {(resources?.books??[]).filter(b=>b.subjectId===subjectId).map(b=><Action key={b.id} title={(bookId===b.id?"✓ ":"")+b.title} onPress={()=>setBookId(b.id)}/>)}
+ <Field value={pages} onChangeText={setPages} maxLength={120} placeholder="الصفحات المطلوبة"/></>}
+ <Action title="احفظ الواجب" disabled={save.isPending||!lessonId||(online?(!platform.trim()||!/^https?:\/\//i.test(url)):(!bookId||!pages.trim()))} onPress={()=>{if(!lessonId)return;save.mutate({type:"homework",item:online?{id:Crypto.randomUUID(),lessonId,prompt:title,kind:"online",platform:platform.trim(),url:url.trim()}:{id:Crypto.randomUUID(),lessonId,prompt:title,kind:"book",bookId,pages:pages.trim()}})}}/>
+ </Card>
     </>}
     {tab === "mistakes" && <>
       {(resources?.mistakes ?? []).map(item => <Card key={item.id}><Text style={ui.heading}>{item.question}</Text><Text style={ui.muted}>المراجعة: {item.due}</Text><Text style={ui.text}>الإجابة: {item.answer || "لم تُحدّد"}</Text><Action title="عرفتها" disabled={save.isPending} onPress={() => save.mutate({ type: "check", id: item.id, correct: true })} /><Action title="محتاج أراجعها" disabled={save.isPending} onPress={() => save.mutate({ type: "check", id: item.id, correct: false })} /></Card>)}

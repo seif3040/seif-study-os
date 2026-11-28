@@ -16,6 +16,6 @@ export default function Search(){
  ]:[];
  return <Page title="ابحث في مذاكرتك"><Field value={text} onChangeText={setText} placeholder="اسم مادة، درس، مهمة أو امتحان…" maxLength={100} autoFocus/>
  {query.length>=2&&<><State loading={q.isFetching} error={q.error} retry={()=>void q.refetch()}/>{q.isSuccess&&!groups.some(g=>g.rows.length)&&<Text style={ui.muted}>مفيش نتائج مطابقة.</Text>}
- {groups.filter(g=>g.rows.length).map(g=><Card key={g.title}><Text style={ui.heading}>{g.title}</Text>{g.rows.map(r=><Action key={r.id} title={r.title} onPress={()=>router.push(g.route as never)}/>)}</Card>)}</>}
+ {groups.filter(g=>g.rows.length).map(g=><Card key={g.title}><Text style={ui.heading}>{g.title}</Text>{g.rows.map(r=><Action key={r.id} title={r.title} onPress={()=>g.title==="الدروس"?router.push({pathname:"/lesson",params:{id:String(r.id)}}):router.push(g.route as never)}/>)}</Card>)}</>}
  </Page>
 }

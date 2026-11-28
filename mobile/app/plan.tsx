@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { useState } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
 import { Page, Card, Action, Field, State, ui } from "@/components/native-ui";
@@ -26,7 +27,7 @@ export default function PlanScreen() {
     <State loading={plan.isLoading} error={plan.error} retry={() => void plan.refetch()} />
     <View style={ui.chips}><Pressable onPress={() => { setSubjectId(undefined); setChapterId(undefined); }}><Text style={ui.link}>كل المواد</Text></Pressable>{subjects.map(item => <Pressable key={item.id} onPress={() => { setSubjectId(item.id); setChapterId(undefined); }}><Text style={[ui.link, subjectId === item.id && { textDecorationLine: "underline" }]}>{item.title}</Text></Pressable>)}</View>
     <View style={ui.chips}>{chapters.map(item => <Pressable key={item.id} onPress={() => setChapterId(item.id)}><Text style={[ui.link, chapterId === item.id && { textDecorationLine: "underline" }]}>{item.title}</Text></Pressable>)}</View>
-    {lessons.map(row => <Card key={row.lesson!.id}><Text style={ui.heading}>{row.lesson!.title}</Text><Text style={ui.muted}>{row.subject.title} · {row.chapter?.title} · {row.progress?.progress ?? 0}%</Text>
+    {lessons.map(row => <Card key={row.lesson!.id}><Action title={row.lesson!.title} onPress={()=>router.push({pathname:"/lesson",params:{id:String(row.lesson!.id)}})}/><Text style={ui.muted}>{row.subject.title} · {row.chapter?.title} · {row.progress?.progress ?? 0}%</Text>
       <Action title={row.progress?.status === "completed" ? "إعادة فتح الدرس" : "خلصت الدرس"} disabled={complete.isPending || reopen.isPending} onPress={() => row.progress?.status === "completed" ? reopen.mutate({ lessonId: row.lesson!.id }) : complete.mutate({ lessonId: row.lesson!.id })} />
       {row.progress?.status === "completed" ? <Action title="راجعت الدرس" disabled={review.isPending} onPress={() => review.mutate({ lessonId: row.lesson!.id })} /> : <Action title="زوّد التقدم 10%" disabled={progress.isPending} onPress={() => progress.mutate({ lessonId: row.lesson!.id, progress: Math.min(99, (row.progress?.progress ?? 0) + 10) })} />}
       <Pressable onPress={() => Alert.alert("حذف الدرس", row.lesson!.title, [{ text: "إلغاء", style: "cancel" }, { text: "حذف", style: "destructive", onPress: () => remove.mutate({ lessonId: row.lesson!.id }) }])}><Text style={ui.link}>حذف الدرس</Text></Pressable>
