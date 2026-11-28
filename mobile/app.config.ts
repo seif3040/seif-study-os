@@ -2,8 +2,10 @@ import type { ExpoConfig } from "expo/config";
 
 const config: ExpoConfig = {
   name: "Seif Study",
+  icon: "./assets/study-icon.png",
+  splash: { image: "./assets/study-icon.png", resizeMode: "contain", backgroundColor: "#f3f5fb" },
   slug: "seif-study-os-mobile",
-  version: "2.0.1",
+  version: "2.1.0",
   newArchEnabled: false,
   orientation: "portrait",
   userInterfaceStyle: "automatic",
@@ -12,7 +14,8 @@ const config: ExpoConfig = {
     package: "com.seifstudy.os",
     versionCode: 10000 + Number(process.env.GITHUB_RUN_NUMBER ?? 1),
     adaptiveIcon: {
-      backgroundColor: "#0f766e",
+      foregroundImage: "./assets/study-icon.png",
+      backgroundColor: "#171d3f",
     },
   },
   extra: {

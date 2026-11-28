@@ -1,3 +1,4 @@
+import { QuranProvider } from "@/components/QuranPlayer";
 import "react-native-gesture-handler";
 import { NativeAppUpdates } from "@/components/NativeAppUpdates";
 import { QueryClient, QueryClientProvider, QueryCache, MutationCache } from "@tanstack/react-query";
@@ -23,7 +24,7 @@ export default function RootLayout() {
     defaultOptions: { queries: { retry: 1, staleTime: 30000 }, mutations: { retry: false } },
   }));
   return <SafeAreaProvider><trpc.Provider client={trpcClient} queryClient={queryClient}>
-    <QueryClientProvider client={queryClient}><MobileAuthProvider><NativeAppUpdates><StatusBar style="dark" /><AuthenticatedStack /></NativeAppUpdates></MobileAuthProvider></QueryClientProvider>
+    <QueryClientProvider client={queryClient}><MobileAuthProvider><NativeAppUpdates><QuranProvider><StatusBar style="dark" /><AuthenticatedStack /></QuranProvider></NativeAppUpdates></MobileAuthProvider></QueryClientProvider>
   </trpc.Provider></SafeAreaProvider>;
 }
 function AuthenticatedStack() {
@@ -48,6 +49,13 @@ function AuthenticatedStack() {
       <Stack.Screen name="schedule" />
       <Stack.Screen name="resources" />
       <Stack.Screen name="settings" />
+      <Stack.Screen name="assessments" />
+      <Stack.Screen name="backlog" />
+      <Stack.Screen name="search" />
+      <Stack.Screen name="coins" />
+      <Stack.Screen name="quran" />
+      <Stack.Screen name="prayers" />
+      <Stack.Screen name="year-review" />
     </Stack.Protected>
   </Stack>;
 }

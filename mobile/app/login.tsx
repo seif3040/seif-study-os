@@ -1,3 +1,4 @@
+import { Brand } from "@/components/Brand";
 import { useState } from "react";
 import { router } from "expo-router";
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
@@ -18,7 +19,7 @@ export default function LoginScreen() {
   }
   return <ScreenContainer style={styles.container}>
     <View style={styles.card}>
-      <View style={styles.logo}><Text style={styles.logoText}>✦</Text></View>
+      <View style={{ alignSelf: "center", marginBottom: 14 }}><Brand size={82} label={false} /></View>
       <Text style={styles.title}>Seif Study</Text>
       <Text style={styles.subtitle}>مذاكرتك في جيبك، وكل إنجازاتك محفوظة على نفس حسابك.</Text>
       <Text style={styles.label}>البريد</Text>
