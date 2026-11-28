@@ -6,8 +6,8 @@ android {
         applicationId 'com.seifstudy.os'
         minSdk 23
         targetSdk 35
-        versionCode (System.getenv('ANDROID_VERSION_CODE') ?: '1').toInteger()
-        versionName "1.0." + (System.getenv('ANDROID_VERSION_CODE') ?: '1')
+        versionCode = Integer.parseInt(System.getenv('ANDROID_VERSION_CODE') ?: '1')
+        versionName = "1.0." + (System.getenv('ANDROID_VERSION_CODE') ?: '1')
     }
     signingConfigs {
         release {
