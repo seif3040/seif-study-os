@@ -1,17 +1,45 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import * as Speech from "expo-speech";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
 import { ScreenContainer } from "@/components/screen-container";
 import { colors } from "@/constants/theme";
 import { trpc } from "@/lib/trpc";
-
+type Message = { role: "user" | "assistant"; content: string };
 export default function AssistantScreen() {
   const [message, setMessage] = useState("");
-  const [reply, setReply] = useState("أنا سيفي، قولّي عايز تعمل إيه في المذاكرة؟");
-  const plan = trpc.personalAssistant.plan.useMutation({ onSuccess: result => { setReply(result.reply); setMessage(""); } });
-  return <ScreenContainer><ScrollView contentContainerStyle={styles.content}><Pressable onPress={() => router.back()}><Text style={styles.back}>‹ رجوع</Text></Pressable><Text style={styles.title}>سيفي</Text><Text style={styles.subtitle}>مساعدك الشخصي بالمصري، وبيفتكر محادثاتك على نفس الحساب.</Text><View style={styles.avatar}><Text style={styles.avatarText}>س</Text></View><View style={styles.bubble}><Text style={styles.bubbleText}>{reply}</Text><Pressable onPress={() => Speech.speak(reply, { language: "ar-EG", rate: 0.95 })} style={styles.speak}><Text style={styles.speakText}>🔊 اسمع الرد</Text></Pressable></View><TextInput value={message} onChangeText={setMessage} multiline placeholder="قولّي أعملك إيه؟" placeholderTextColor={colors.muted} style={styles.input} /><Pressable disabled={!message.trim() || plan.isPending} onPress={() => plan.mutate({ request: message })} style={[styles.primary, !message.trim() && styles.disabled]}>{plan.isPending ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryText}>ابعت لسيفي</Text>}</Pressable><Text style={styles.note}>الأوامر اللي بتغيّر مهامك هتطلب تأكيد قبل التنفيذ.</Text></ScrollView></ScreenContainer>;
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [consent, setConsent] = useState(false);
+  const scroll = useRef<ScrollView>(null);
+  const chat = trpc.ai.chat.useMutation();
+  async function send() {
+    if (!message.trim() || chat.isPending) return;
+    const next = [...messages, { role: "user" as const, content: message.trim() }];
+    const response = await chat.mutateAsync({ messages: next.slice(-12) });
+    const content = typeof response === "string" ? response : JSON.stringify(response);
+    setMessages([...next, { role: "assistant", content }]);
+    setMessage("");
+  }
+  function requestSend() {
+    if (consent) { void send().catch(() => {}); return; }
+    Alert.alert("محادثة سيفي", "الرسالة هتتبعت لخدمة الذكاء الاصطناعي الموجودة على حسابك عبر OpenRouter.", [
+      { text: "إلغاء", style: "cancel" },
+      { text: "ابعت", onPress: () => { setConsent(true); void send().catch(() => {}); } },
+    ]);
+  }
+  return <ScreenContainer><ScrollView ref={scroll} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: true })}>
+    <Pressable onPress={() => { void Speech.stop(); router.back(); }}><Text style={s.back}>رجوع</Text></Pressable>
+    <Text style={s.title}>سيفي</Text><Text style={s.subtitle}>مساعد المذاكرة على نفس حسابك.</Text>
+    {messages.length === 0 && <Text style={s.subtitle}>قولّي محتاج تفهم إيه أو نراجع إيه سوا.</Text>}
+    {messages.map((item, i) => <View key={i} style={[s.bubble, item.role === "user" && s.user]}><Text selectable style={s.text}>{item.content}</Text>{item.role === "assistant" && <Pressable onPress={() => Speech.speak(item.content, { language: "ar-EG" })}><Text style={s.back}>اسمع الرد</Text></Pressable>}</View>)}
+    <TextInput testID="assistant-message" value={message} onChangeText={setMessage} maxLength={5000} multiline placeholder="اكتب لسيفي…" style={s.input} />
+    <Pressable accessibilityRole="button" disabled={!message.trim() || chat.isPending} onPress={requestSend} style={s.button}>{chat.isPending ? <ActivityIndicator color="white" /> : <Text style={s.buttonText}>إرسال</Text>}</Pressable>
+  </ScrollView></ScreenContainer>;
 }
-
-const styles = StyleSheet.create({ content: { padding: 20, paddingBottom: 40 }, back: { color: colors.primary, textAlign: "right", fontWeight: "800", fontSize: 16 }, title: { color: colors.foreground, textAlign: "right", fontSize: 30, fontWeight: "900", marginTop: 18 }, subtitle: { color: colors.muted, textAlign: "right", lineHeight: 22, marginTop: 6 }, avatar: { width: 62, height: 62, backgroundColor: colors.primary, borderRadius: 22, alignItems: "center", justifyContent: "center", alignSelf: "flex-end", marginTop: 30 }, avatarText: { color: "#fff", fontSize: 30, fontWeight: "900" }, bubble: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: 18, padding: 17, marginTop: 10 }, bubbleText: { color: colors.foreground, textAlign: "right", lineHeight: 24, fontSize: 16 }, speak: { alignSelf: "flex-end", backgroundColor: colors.primarySoft, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 7, marginTop: 10 }, speakText: { color: colors.primary, fontWeight: "800", fontSize: 12 }, input: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: 16, padding: 15, minHeight: 100, color: colors.foreground, textAlign: "right", marginTop: 16, textAlignVertical: "top", fontSize: 16 }, primary: { backgroundColor: colors.primary, borderRadius: 14, padding: 15, alignItems: "center", marginTop: 12 }, primaryText: { color: "#fff", fontWeight: "900", fontSize: 16 }, disabled: { opacity: 0.45 }, note: { color: colors.muted, textAlign: "right", marginTop: 12, fontSize: 12 },
+const s = StyleSheet.create({
+  content: { padding: 20, gap: 14, paddingBottom: 40 }, back: { color: colors.primary, textAlign: "right", fontWeight: "700", paddingVertical: 8 },
+  title: { fontSize: 30, fontWeight: "900", color: colors.foreground, textAlign: "right" }, subtitle: { color: colors.muted, textAlign: "right", lineHeight: 24 },
+  bubble: { padding: 16, borderRadius: 18, backgroundColor: colors.surface }, user: { backgroundColor: colors.primarySoft }, text: { color: colors.foreground, textAlign: "right", lineHeight: 25, fontSize: 16 },
+  input: { minHeight: 100, textAlignVertical: "top", borderWidth: 1, borderColor: colors.border, borderRadius: 14, backgroundColor: colors.surface, padding: 14, textAlign: "right", fontSize: 16 },
+  button: { minHeight: 48, padding: 14, alignItems: "center", backgroundColor: colors.primary, borderRadius: 14 }, buttonText: { color: "white", fontWeight: "800" },
 });

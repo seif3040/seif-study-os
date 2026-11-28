@@ -1,38 +1,71 @@
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import { router } from "expo-router";
+import { AppState, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useVideoPlayer, VideoView } from "expo-video";
+import { useEvent } from "expo";
+import * as DocumentPicker from "expo-document-picker";
+import { WebView } from "react-native-webview";
+import { router, useLocalSearchParams } from "expo-router";
 import { ScreenContainer } from "@/components/screen-container";
 import { colors } from "@/constants/theme";
 import { trpc } from "@/lib/trpc";
-
-const FOCUS = 45 * 60;
-const BREAK = 15 * 60;
-const clock = (seconds: number) => `${Math.floor(seconds / 60).toString().padStart(2, "0")}:${(seconds % 60).toString().padStart(2, "0")}`;
-
 export default function VideoScreen() {
-  const [url, setUrl] = useState("");
-  const [lessonTitle, setLessonTitle] = useState("");
-  const [phase, setPhase] = useState<"idle" | "watching" | "break">("idle");
-  const [remaining, setRemaining] = useState(FOCUS);
+  const params = useLocalSearchParams<{ url?: string }>();
+  const [url, setUrl] = useState(params.url ?? "");
+  const [title, setTitle] = useState("");
+  const [source, setSource] = useState<{ uri: string; direct: boolean } | null>(null);
   const [sessionId, setSessionId] = useState<number | null>(null);
+  const [note, setNote] = useState("");
+  const [manualRunning, setManualRunning] = useState(false);
   const start = trpc.video.start.useMutation();
-  const heartbeat = trpc.video.heartbeat.useMutation();
-  const setTimer = trpc.video.setExternalTimer.useMutation();
+  const local = trpc.video.startLocal.useMutation();
   const end = trpc.video.end.useMutation();
-  useEffect(() => { if (phase !== "watching" && phase !== "break") return; const timer = setInterval(() => setRemaining(current => Math.max(current - 1, 0)), 1000); return () => clearInterval(timer); }, [phase]);
+  const heartbeat = trpc.video.heartbeat.useMutation();
+  const saveNote = trpc.video.createNote.useMutation({ onSuccess: () => setNote("") });
+  const player = useVideoPlayer(source?.direct ? source.uri : null, p => { p.timeUpdateEventInterval = 1; });
+  const { isPlaying } = useEvent(player, "playingChange", { isPlaying: player.playing });
+  const [active, setActive] = useState(AppState.currentState === "active");
+  useEffect(() => { const listener = AppState.addEventListener("change", state => setActive(state === "active")); return () => listener.remove(); }, []);
   useEffect(() => {
-    if (remaining > 0 || phase === "idle") return;
-    if (phase === "watching") { if (sessionId) { heartbeat.mutate({ sessionId, active: false }); setTimer.mutate({ sessionId, running: false }); } setPhase("break"); setRemaining(BREAK); }
-    else { setPhase("idle"); setRemaining(FOCUS); }
-  }, [remaining, phase, sessionId]);
-  async function startSession() {
-    const result = await start.mutateAsync({ videoUrl: url, lessonTitle: lessonTitle || undefined, requestedMode: "auto", subject: "other" });
-    setSessionId(result.id); setPhase("watching"); setRemaining(FOCUS); await setTimer.mutateAsync({ sessionId: result.id, running: true });
-    await Linking.openURL(url);
+    if (!sessionId) return;
+    const beat = () => heartbeat.mutate({ sessionId, active: active && (source?.direct ? isPlaying : manualRunning), ...(source?.direct ? { playbackPosition: Math.max(0, player.currentTime) } : {}) });
+    beat(); const timer = setInterval(beat, 15000);
+    return () => clearInterval(timer);
+  }, [sessionId, active, isPlaying, manualRunning, source?.direct]);
+  useEffect(() => () => { if (sessionId) heartbeat.mutate({ sessionId, active: false }); }, [sessionId]);
+  async function open() {
+    let parsed: URL;
+    try { parsed = new URL(url); if (parsed.protocol !== "https:") throw new Error(); } catch { Alert.alert("الرابط", "اكتب رابط فيديو أو منصة يبدأ بـ https://"); return; }
+    const result = await start.mutateAsync({ videoUrl: parsed.href, lessonTitle: title || undefined, subject: "other", requestedMode: "embedded" });
+    setSessionId(result.id);
+    setSource({ uri: parsed.href, direct: /\.(mp4|m3u8|webm|mpd)([?#]|$)/i.test(parsed.href) });
   }
-  async function stop() { if (sessionId) await end.mutateAsync({ sessionId }); setSessionId(null); setPhase("idle"); setRemaining(FOCUS); }
-  return <ScreenContainer><ScrollView contentContainerStyle={styles.content}><Pressable onPress={() => router.back()}><Text style={styles.back}>‹ رجوع</Text></Pressable><Text style={styles.title}>فيديو المذاكرة</Text><Text style={styles.subtitle}>شغّل الفيديو بأمان، والتطبيق هيتابع دورة 45/15.</Text>{phase === "idle" ? <View style={styles.form}><TextInput value={lessonTitle} onChangeText={setLessonTitle} placeholder="اسم الدرس (اختياري)" placeholderTextColor={colors.muted} style={styles.input} /><TextInput value={url} onChangeText={setUrl} placeholder="رابط YouTube أو المنصة" placeholderTextColor={colors.muted} autoCapitalize="none" keyboardType="url" style={[styles.input, styles.ltr]} /><Pressable disabled={!url.trim() || start.isPending} onPress={startSession} style={[styles.primary, !url.trim() && styles.disabled]}>{start.isPending ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryText}>ابدأ الفيديو والجلسة</Text>}</Pressable></View> : <View style={styles.timer}><Text style={styles.phase}>{phase === "watching" ? "وقت المشاهدة والتركيز" : "استراحة 15 دقيقة"}</Text><Text style={styles.time}>{clock(remaining)}</Text><Text style={styles.tip}>{phase === "watching" ? "الفيديو اتفتح، ركّز وخد ملاحظاتك." : "استراحة مستحقة. ارجع بعد ما تخلص."}</Text>{phase === "watching" ? <Pressable onPress={stop} style={styles.secondary}><Text style={styles.secondaryText}>إنهاء الجلسة</Text></Pressable> : null}</View>}</ScrollView></ScreenContainer>;
+  async function pick() {
+    const result = await DocumentPicker.getDocumentAsync({ type: "video/*", copyToCacheDirectory: false });
+    if (result.canceled) return;
+    const asset = result.assets[0];
+    const session = await local.mutateAsync({ lessonTitle: title || asset.name, subject: "other" });
+    setSessionId(session.id); setSource({ uri: asset.uri, direct: true });
+  }
+  async function close() {
+    if (sessionId) await end.mutateAsync({ sessionId });
+    player.pause(); setSource(null); setSessionId(null); setManualRunning(false);
+  }
+  return <ScreenContainer><ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+    <Pressable onPress={() => { player.pause(); router.back(); }}><Text style={s.back}>رجوع</Text></Pressable>
+    <Text style={s.title}>فيديو المذاكرة</Text>
+    {!source ? <>
+      <TextInput value={title} onChangeText={setTitle} maxLength={220} placeholder="عنوان الدرس" style={s.input} />
+      <TextInput value={url} onChangeText={setUrl} placeholder="https:// رابط الفيديو أو المنصة" autoCapitalize="none" keyboardType="url" style={s.input} />
+      <Pressable disabled={start.isPending || !url.trim()} onPress={() => void open().catch(() => {})} style={s.button}><Text style={s.white}>افتح داخل التطبيق</Text></Pressable>
+      <Pressable disabled={local.isPending} onPress={() => void pick().catch(() => {})} style={s.secondary}><Text style={s.back}>اختار فيديو من الموبايل</Text></Pressable>
+    </> : <>
+      {source.direct ? <VideoView player={player} style={s.player} nativeControls allowsFullscreen allowsPictureInPicture /> :
+      <View style={s.web}><WebView source={{ uri: source.uri }} originWhitelist={["https://*"]} onShouldStartLoadWithRequest={request => request.url === "about:blank" || request.url.startsWith("https://")} javaScriptEnabled domStorageEnabled allowsFullscreenVideo setSupportMultipleWindows={false} onError={() => Alert.alert("تعذّر عرض المنصة", "قد تمنع المنصة التشغيل داخل التطبيقات. جرّب رابط فيديو مباشر أو ملف محفوظ.")} /></View>}
+      {!source.direct && <><Text style={s.hint}>شغّل الفيديو واضغط بدء تسجيل المشاهدة. أوقف التسجيل لو وقّفت الفيديو.</Text><Pressable onPress={() => setManualRunning(value => !value)} style={s.button}><Text style={s.white}>{manualRunning ? "إيقاف تسجيل المشاهدة" : "بدء تسجيل المشاهدة"}</Text></Pressable></>}
+      <TextInput value={note} onChangeText={setNote} maxLength={30000} multiline placeholder="ملاحظة على الدرس…" style={s.input} />
+      <Pressable disabled={!note.trim() || saveNote.isPending} onPress={() => sessionId && saveNote.mutate({ sessionId, title: title || "ملاحظة فيديو", content: note, ...(source.direct ? { timestampSeconds: Math.floor(player.currentTime) } : {}) })} style={s.secondary}><Text style={s.back}>احفظ الملاحظة</Text></Pressable>
+      <Pressable disabled={end.isPending} onPress={() => void close().catch(() => {})} style={s.button}><Text style={s.white}>إنهاء وحفظ الجلسة</Text></Pressable>
+    </>}
+  </ScrollView></ScreenContainer>;
 }
-
-const styles = StyleSheet.create({ content: { padding: 20, paddingBottom: 40 }, back: { color: colors.primary, fontWeight: "800", textAlign: "right", fontSize: 16 }, title: { color: colors.foreground, fontSize: 29, fontWeight: "900", textAlign: "right", marginTop: 18 }, subtitle: { color: colors.muted, textAlign: "right", marginTop: 6, marginBottom: 20, lineHeight: 22 }, form: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 20, padding: 15, gap: 12 }, input: { borderWidth: 1, borderColor: colors.border, borderRadius: 13, padding: 13, color: colors.foreground, textAlign: "right", fontSize: 16 }, ltr: { textAlign: "left", writingDirection: "ltr" }, primary: { backgroundColor: colors.primary, padding: 15, borderRadius: 13, alignItems: "center" }, primaryText: { color: "#fff", fontWeight: "900" }, disabled: { opacity: 0.45 }, timer: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 25, alignItems: "center", padding: 30, marginTop: 10 }, phase: { color: colors.primary, fontWeight: "900", fontSize: 17 }, time: { color: colors.foreground, fontSize: 56, fontWeight: "900", marginVertical: 16 }, tip: { color: colors.muted, textAlign: "center", marginBottom: 20 }, secondary: { backgroundColor: colors.primarySoft, padding: 13, paddingHorizontal: 24, borderRadius: 12 }, secondaryText: { color: colors.primary, fontWeight: "900" },
-});
+const s = StyleSheet.create({ content: { padding: 20, gap: 14, paddingBottom: 40 }, back: { textAlign: "right", color: colors.primary, fontWeight: "800", paddingVertical: 6 }, title: { fontSize: 29, fontWeight: "900", color: colors.foreground, textAlign: "right" }, input: { backgroundColor: colors.surface, padding: 14, borderWidth: 1, borderColor: colors.border, borderRadius: 12, textAlign: "right", fontSize: 16, color: colors.foreground }, button: { minHeight: 48, backgroundColor: colors.primary, borderRadius: 12, padding: 14, alignItems: "center" }, white: { color: "white", fontWeight: "800" }, secondary: { borderRadius: 12, backgroundColor: colors.primarySoft, padding: 12, alignItems: "center" }, player: { width: "100%", height: 230, backgroundColor: "black" }, web: { height: 440, borderRadius: 12, overflow: "hidden" }, hint: { color: colors.muted, textAlign: "right", lineHeight: 23 } });

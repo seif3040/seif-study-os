@@ -1,52 +1,97 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
-import { useKeepAwake } from "expo-keep-awake";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
+import { AppState, Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { ScreenContainer } from "@/components/screen-container";
 import { colors } from "@/constants/theme";
 import { trpc } from "@/lib/trpc";
-
-const FOCUS_SECONDS = 45 * 60;
-const BREAK_SECONDS = 15 * 60;
-const formatTime = (value: number) => `${Math.floor(value / 60).toString().padStart(2, "0")}:${(value % 60).toString().padStart(2, "0")}`;
-
+type Timer = { phase: "idle" | "focus" | "break"; sessionId: number | null; target: number | null; left: number; notification?: string };
+const idle: Timer = { phase: "idle", sessionId: null, target: null, left: 2700 };
+const key = "seif-native-focus-v2";
+const clock = (seconds: number) => Math.floor(seconds / 60).toString().padStart(2, "0") + ":" + (seconds % 60).toString().padStart(2, "0");
 export default function FocusScreen() {
-  useKeepAwake();
-  const [running, setRunning] = useState(false);
-  const [phase, setPhase] = useState<"idle" | "focus" | "break">("idle");
-  const [remaining, setRemaining] = useState(FOCUS_SECONDS);
-  const [sessionId, setSessionId] = useState<number | null>(null);
+  const [timer, setTimer] = useState<Timer>(idle);
+  const [hydrated, setHydrated] = useState(false);
+  const [now, setNow] = useState(Date.now());
+  const [busy, setBusy] = useState(false);
+  const finishing = useRef(false);
+  const utils = trpc.useUtils();
   const start = trpc.pomodoro.start.useMutation();
   const pause = trpc.pomodoro.setPaused.useMutation();
   const complete = trpc.pomodoro.complete.useMutation();
+  const left = timer.target ? Math.max(0, Math.ceil((timer.target - now) / 1000)) : timer.left;
   useEffect(() => {
-    if (!running) return;
-    const timer = setInterval(() => setRemaining(current => Math.max(0, current - 1)), 1000);
-    return () => clearInterval(timer);
-  }, [running]);
+    let live = true;
+    AsyncStorage.getItem(key).then(raw => {
+      if (!raw || !live) return;
+      try { const value = JSON.parse(raw) as Timer;
+        if (["idle","focus","break"].includes(value.phase) && Number.isFinite(value.left) && (value.target === null || Number.isFinite(value.target))) setTimer(value);
+      } catch {}
+    }).catch(() => {}).finally(() => { if (live) setHydrated(true); });
+    const tick = setInterval(() => setNow(Date.now()), 1000);
+    const listener = AppState.addEventListener("change", () => setNow(Date.now()));
+    return () => { live = false; clearInterval(tick); listener.remove(); };
+  }, []);
+  useEffect(() => { if (hydrated) void AsyncStorage.setItem(key, JSON.stringify(timer)); }, [timer, hydrated]);
   useEffect(() => {
-    if (!running || remaining > 0) return;
-    if (phase === "focus") {
-      if (sessionId) complete.mutate({ sessionId });
-      setPhase("break"); setRemaining(BREAK_SECONDS);
-    } else if (phase === "break") {
-      setPhase("idle"); setRunning(false); setRemaining(FOCUS_SECONDS);
-    }
-  }, [remaining, running, phase, sessionId]);
-  async function startFocus() {
-    const result = await start.mutateAsync({ plannedMinutes: 45 });
-    await Notifications.requestPermissionsAsync().catch(() => undefined);
-    await Notifications.scheduleNotificationAsync({ content: { title: "خلصت جلسة التركيز", body: "استراحة 15 دقيقة يا بطل — اتحرك واشرب مية." }, trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: FOCUS_SECONDS } }).catch(() => undefined);
-    setSessionId(result.id); setPhase("focus"); setRemaining(FOCUS_SECONDS); setRunning(true);
+    if (timer.target) void activateKeepAwakeAsync("seif-native-focus");
+    else void deactivateKeepAwake("seif-native-focus");
+    return () => { void deactivateKeepAwake("seif-native-focus"); };
+  }, [timer.target]);
+  async function notify(seconds: number, body: string) {
+    try {
+      await Notifications.setNotificationChannelAsync("study", { name: "جلسات المذاكرة", importance: Notifications.AndroidImportance.HIGH });
+      const permission = await Notifications.requestPermissionsAsync();
+      if (permission.status !== "granted") return;
+      return await Notifications.scheduleNotificationAsync({ content: { title: "سيف ستودي", body }, trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds, channelId: "study" } });
+    } catch { return undefined; }
   }
-  async function togglePause() {
-    if (!sessionId) return;
-    setRunning(current => !current);
-    await pause.mutateAsync({ sessionId, paused: running });
+  async function cancelNotice() { if (timer.notification) await Notifications.cancelScheduledNotificationAsync(timer.notification).catch(() => {}); }
+  async function finish() {
+    if (finishing.current || timer.phase !== "focus" || !timer.sessionId) return;
+    finishing.current = true; setBusy(true);
+    try {
+      await complete.mutateAsync({ sessionId: timer.sessionId });
+      await cancelNotice();
+      const notification = await notify(900, "خلصت الاستراحة. جاهز للجلسة الجاية؟");
+      setTimer({ phase: "break", sessionId: null, target: Date.now() + 900000, left: 900, notification });
+      void utils.invalidate();
+    } catch { setTimer(value => ({ ...value, target: null, left: 0 })); }
+    finally { finishing.current = false; setBusy(false); }
   }
-  const label = phase === "break" ? "استراحة مستحقة" : phase === "focus" ? "وقت التركيز" : "جاهز تبدأ؟";
-  return <ScreenContainer style={styles.container}><Text style={styles.title}>Focus Lounge</Text><Text style={styles.subtitle}>45 دقيقة تركيز · 15 دقيقة راحة</Text><View style={styles.timer}><Text style={styles.phase}>{label}</Text><Text style={styles.time}>{formatTime(remaining)}</Text><Text style={styles.tip}>{phase === "break" ? "قوم اتحرك واشرب مية، وارجع أقوى." : "اقفل المشتتات وخلي الجلسة دي ليك."}</Text></View>{phase === "idle" ? <Pressable disabled={start.isPending} onPress={startFocus} style={styles.primary}>{start.isPending ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryText}>ابدأ 45 دقيقة</Text>}</Pressable> : phase === "break" ? <Text style={styles.breakNotice}>المؤقت هيبدأ جلسة جديدة بعد الاستراحة.</Text> : <Pressable onPress={togglePause} style={styles.secondary}><Text style={styles.secondaryText}>{running ? "إيقاف مؤقت" : "كمّل الجلسة"}</Text></Pressable>}</ScreenContainer>;
+  useEffect(() => {
+    if (!hydrated || !timer.target || left > 0) return;
+    if (timer.phase === "focus") void finish();
+    else if (timer.phase === "break") setTimer(idle);
+  }, [left, hydrated, timer.phase, timer.target]);
+  async function begin() {
+    if (busy || !hydrated) return; setBusy(true);
+    try {
+      const result = await start.mutateAsync({ plannedMinutes: 45 });
+      const notification = await notify(2700, "خلصت جلسة التركيز. خد استراحة 15 دقيقة.");
+      setTimer({ phase: "focus", sessionId: result.id, target: Date.now() + 2700000, left: 2700, notification });
+      setNow(Date.now());
+    } finally { setBusy(false); }
+  }
+  async function toggle() {
+    if (busy || !timer.sessionId) return; setBusy(true);
+    try {
+      await pause.mutateAsync({ sessionId: timer.sessionId, paused: timer.target !== null });
+      await cancelNotice();
+      if (timer.target) setTimer(value => ({ ...value, target: null, left, notification: undefined }));
+      else {
+        const notification = await notify(Math.max(1, left), "خلصت جلسة التركيز.");
+        setTimer(value => ({ ...value, target: Date.now() + left * 1000, notification }));
+      }
+      setNow(Date.now());
+    } finally { setBusy(false); }
+  }
+  return <ScreenContainer style={s.content}>
+    <Text style={s.title}>وقت التركيز</Text><Text style={s.subtitle}>45 دقيقة مذاكرة · 15 دقيقة استراحة</Text>
+    <View style={s.timer}><Text style={s.phase}>{timer.phase === "break" ? "استراحة مستحقة" : timer.phase === "focus" ? "جلسة مذاكرة" : "جاهز تبدأ؟"}</Text><Text testID="focus-clock" style={s.time}>{clock(left)}</Text><Text style={s.subtitle}>{timer.target ? "وقتك محفوظ حتى لو خرجت من التطبيق" : "اختار وقتك وخد خطوة"}</Text></View>
+    <Pressable accessibilityRole="button" disabled={busy || !hydrated} style={s.button} onPress={() => { void (timer.phase === "idle" ? begin() : timer.phase === "break" ? (async () => { await cancelNotice(); setTimer(idle); })() : left === 0 ? finish() : toggle()).catch(() => {}); }}><Text style={s.buttonText}>{busy ? "جارٍ الحفظ…" : timer.phase === "idle" ? "ابدأ 45 دقيقة" : timer.phase === "break" ? "إنهاء الاستراحة" : left === 0 ? "حفظ الجلسة" : timer.target ? "إيقاف مؤقت" : "كمّل الجلسة"}</Text></Pressable>
+    {timer.phase === "focus" && <Text style={s.subtitle}>الجلسة بتتسجّل على نفس حساب الويب عند اكتمالها.</Text>}
+  </ScreenContainer>;
 }
-
-const styles = StyleSheet.create({ container: { padding: 20, alignItems: "center" }, title: { color: colors.foreground, fontSize: 29, fontWeight: "900", textAlign: "center", marginTop: 30 }, subtitle: { color: colors.muted, marginTop: 7 }, timer: { width: "100%", backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: 28, alignItems: "center", paddingVertical: 42, marginTop: 30, marginBottom: 20 }, phase: { color: colors.primary, fontWeight: "800", fontSize: 17 }, time: { color: colors.foreground, fontSize: 64, fontWeight: "900", marginVertical: 14, fontVariant: ["tabular-nums"] }, tip: { color: colors.muted, textAlign: "center", paddingHorizontal: 25 }, primary: { width: "100%", backgroundColor: colors.primary, padding: 16, borderRadius: 15, alignItems: "center" }, primaryText: { color: "#fff", fontWeight: "900", fontSize: 17 }, secondary: { width: "100%", backgroundColor: colors.primarySoft, padding: 16, borderRadius: 15, alignItems: "center" }, secondaryText: { color: colors.primary, fontWeight: "900", fontSize: 17 }, breakNotice: { color: colors.success, fontWeight: "800" },
-});
+const s = StyleSheet.create({ content: { padding: 20, justifyContent: "center", gap: 18 }, title: { color: colors.foreground, textAlign: "center", fontWeight: "900", fontSize: 30 }, subtitle: { color: colors.muted, textAlign: "center", lineHeight: 23 }, timer: { padding: 28, backgroundColor: colors.surface, borderRadius: 28, alignItems: "center", gap: 12 }, phase: { color: colors.primary, fontSize: 18, fontWeight: "800" }, time: { color: colors.foreground, fontSize: 60, fontWeight: "900", fontVariant: ["tabular-nums"] }, button: { backgroundColor: colors.primary, padding: 16, borderRadius: 14, alignItems: "center", minHeight: 50 }, buttonText: { color: "white", fontWeight: "800", fontSize: 17 } });

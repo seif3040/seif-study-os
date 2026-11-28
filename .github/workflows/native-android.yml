@@ -41,7 +41,7 @@ jobs:
           npm install --legacy-peer-deps
           npx expo install --fix --npm
       - name: Type check native screens against live API contract
-        run: cd mobile && npx tsc --noEmit --pretty false
+        run: cd mobile && node scripts/check.cjs
       - name: Generate native Android project
         run: |
           cd mobile
@@ -63,6 +63,26 @@ jobs:
         with:
           name: native-apk
           path: mobile/seif-study-native.apk
+          retention-days: 14
+      - name: Enable cloud emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Verify native app on cloud Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          script: bash mobile/scripts/smoke-android.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-device-verification
+          path: native-smoke/
           retention-days: 14
       - name: Publish native candidate
         run: |
