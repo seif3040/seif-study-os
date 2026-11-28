@@ -2,7 +2,7 @@ import * as SecureStore from "expo-secure-store";
 import Constants from "expo-constants";
 
 const SESSION_KEY = "seif-study-os-mobile-session";
-const apiBaseUrl = (Constants.expoConfig?.extra?.apiBaseUrl as string | undefined) ?? "https://seifstudy-ufsrnaxx.manus.space";
+const apiBaseUrl = (Constants.expoConfig?.extra?.apiBaseUrl as string | undefined) ?? "https://seif-study-os.vercel.app";
 
 export type MobileSignInResult = { success: boolean; email?: string; sessionToken?: string; message?: string };
 

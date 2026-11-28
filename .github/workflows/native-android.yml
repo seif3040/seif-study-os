@@ -1,0 +1,77 @@
+name: Native Android
+on:
+  workflow_dispatch:
+  push:
+    branches: [native-android]
+    paths: ['mobile/**', '.github/workflows/native-android.yml']
+permissions:
+  contents: write
+concurrency:
+  group: native-android
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CI: '1'
+      EXPO_PUBLIC_API_BASE_URL: https://seif-study-os.vercel.app
+      ANDROID_SIGNING_PASSWORD: ${{ secrets.ANDROID_SIGNING_PASSWORD }}
+      ANDROID_KEYSTORE_PATH: /tmp/seif-study-native.p12
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: pnpm/action-setup@v4
+        with:
+          version: '10.4.1'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+          log-accepted-android-sdk-licenses: false
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install server types and native dependencies in cloud
+        run: |
+          pnpm install --frozen-lockfile
+          cd mobile
+          npm install --legacy-peer-deps
+          npx expo install --fix --npm
+      - name: Type check native screens against live API contract
+        run: cd mobile && npx tsc --noEmit --pretty false
+      - name: Generate native Android project
+        run: |
+          cd mobile
+          npx expo prebuild --platform android --no-install --clean
+          node scripts/configure-release.cjs
+      - name: Restore existing release signing key
+        run: |
+          set -euo pipefail
+          test -n "$ANDROID_SIGNING_PASSWORD"
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in mobile-signing/seif-study.p12.enc -out "$ANDROID_KEYSTORE_PATH" -pass env:ANDROID_SIGNING_PASSWORD
+      - name: Compile independent native APK
+        run: |
+          cd mobile/android
+          chmod +x gradlew
+          ./gradlew :app:assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,x86_64
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk
+          cp app/build/outputs/apk/release/app-release.apk ../../seif-study-native.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-apk
+          path: mobile/seif-study-native.apk
+          retention-days: 14
+      - name: Publish native candidate
+        run: |
+          if ! gh release view native-android-preview --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create native-android-preview --prerelease --title "Seif Study Native Android" --notes "Independent React Native app. Native login, study tools and shared account data. Device verification in progress." --target "$GITHUB_SHA"
+          fi
+          gh release upload native-android-preview mobile/seif-study-native.apk --clobber
+      - name: Remove private signing material
+        if: always()
+        run: rm -f "$ANDROID_KEYSTORE_PATH"
