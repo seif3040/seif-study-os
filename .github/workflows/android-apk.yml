@@ -16,7 +16,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       ANDROID_SIGNING_PASSWORD: ${{ secrets.ANDROID_SIGNING_PASSWORD }}
-      ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/seif-study.p12
+      ANDROID_KEYSTORE_PATH: /tmp/seif-study.p12
       ANDROID_VERSION_CODE: ${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
