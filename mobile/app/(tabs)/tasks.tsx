@@ -1,23 +1,38 @@
 import { useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import { ScreenContainer } from "@/components/screen-container";
-import { colors } from "@/constants/theme";
+import { Alert, Pressable, Text, View } from "react-native";
+import { Page, Card, Action, Field, State, ui } from "@/components/native-ui";
 import { trpc } from "@/lib/trpc";
-
+import { plannerToday } from "@shared/studyPlanner";
 export default function TasksScreen() {
   const utils = trpc.useUtils();
   const tasks = trpc.tasks.list.useQuery();
   const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [day, setDay] = useState(plannerToday());
   const [priority, setPriority] = useState<"urgent" | "medium" | "low">("medium");
-  const create = trpc.tasks.create.useMutation({ onSuccess: async () => { setTitle(""); await utils.tasks.list.invalidate(); } });
-  const complete = trpc.tasks.complete.useMutation({ onSuccess: () => utils.tasks.list.invalidate() });
-  const items = tasks.data ?? [];
-  return <ScreenContainer><ScrollView contentContainerStyle={styles.content}>
-    <Text style={styles.title}>مهامك النهارده</Text><Text style={styles.subtitle}>أنجز خطوة واضحة وخد Coins على الإكمال.</Text>
-    <View style={styles.form}><TextInput value={title} onChangeText={setTitle} placeholder="إيه الخطوة الجاية؟" placeholderTextColor={colors.muted} style={styles.input} /><View style={styles.priorityRow}>{(["urgent", "medium", "low"] as const).map(value => <Pressable key={value} onPress={() => setPriority(value)} style={[styles.priority, priority === value && styles.priorityActive]}><Text style={priority === value ? styles.priorityTextActive : styles.priorityText}>{value === "urgent" ? "عاجل" : value === "medium" ? "متوسط" : "منخفض"}</Text></Pressable>)}</View><Pressable disabled={!title.trim() || create.isPending} onPress={() => create.mutate({ title, priority, scheduledFor: new Date().toISOString().slice(0, 10) })} style={[styles.add, !title.trim() && styles.disabled]}><Text style={styles.addText}>{create.isPending ? "جارٍ الإضافة…" : "إضافة المهمة"}</Text></Pressable></View>
-    {tasks.isLoading ? <ActivityIndicator color={colors.primary} /> : items.length === 0 ? <Text style={styles.empty}>مفيش مهام لسه. ابدأ بأول خطوة.</Text> : items.map(task => <View key={task.id} style={styles.task}><View style={styles.taskBody}><Text style={[styles.taskTitle, task.status === "completed" && styles.done]}>{task.title}</Text><Text style={styles.taskMeta}>{task.priority === "urgent" ? "عاجل" : task.priority === "medium" ? "متوسط" : "منخفض"}{task.category ? ` · ${task.category}` : ""}</Text></View><Pressable disabled={task.status === "completed" || complete.isPending} onPress={() => complete.mutate({ taskId: task.id })} style={[styles.check, task.status === "completed" && styles.checked]}><Text style={styles.checkText}>{task.status === "completed" ? "✓" : "تم"}</Text></Pressable></View>)}
-  </ScrollView></ScreenContainer>;
+  const [edit, setEdit] = useState<number>();
+  const [filter, setFilter] = useState<"all" | "pending" | "completed">("all");
+  function refresh() { void utils.tasks.list.invalidate(); void utils.dashboard.invalidate(); }
+  function saved() { setTitle(""); setDescription(""); setEdit(undefined); refresh(); }
+  const create = trpc.tasks.create.useMutation({ onSuccess: saved });
+  const update = trpc.tasks.update.useMutation({ onSuccess: saved });
+  const complete = trpc.tasks.complete.useMutation({ onSuccess: refresh });
+  const reopen = trpc.tasks.reopen.useMutation({ onSuccess: refresh });
+  const remove = trpc.tasks.delete.useMutation({ onSuccess: refresh });
+  const validDay = /^\d{4}-\d{2}-\d{2}$/.test(day) && !Number.isNaN(Date.parse(day)) && new Date(day).toISOString().slice(0,10) === day;
+  return <Page title="المهام" refresh={refresh} refreshing={tasks.isRefetching}>
+    <Card><Text style={ui.heading}>{edit ? "تعديل المهمة" : "مهمة جديدة"}</Text><Field testID="task-title" value={title} onChangeText={setTitle} placeholder="المطلوب تعمله" maxLength={200} /><Field value={description} onChangeText={setDescription} multiline placeholder="تفاصيل اختيارية" maxLength={2000} /><Field value={day} onChangeText={setDay} placeholder="YYYY-MM-DD" />
+      <View style={ui.chips}>{(["urgent","medium","low"] as const).map(value => <Pressable key={value} onPress={() => setPriority(value)}><Text style={[ui.link, priority === value && { textDecorationLine: "underline" }]}>{value === "urgent" ? "عاجل" : value === "medium" ? "متوسط" : "منخفض"}</Text></Pressable>)}</View>
+      <Action title={edit ? "حفظ التعديل" : "إضافة المهمة"} disabled={!title.trim() || !validDay || create.isPending || update.isPending} onPress={() => { const input = { title: title.trim(), description, scheduledFor: day, priority }; if (edit) update.mutate({ taskId: edit, ...input }); else create.mutate(input); }} />
+      {edit && <Action title="إلغاء التعديل" onPress={saved} />}
+    </Card>
+    <View style={ui.chips}>{(["all","pending","completed"] as const).map(value => <Pressable key={value} onPress={() => setFilter(value)}><Text style={ui.link}>{value === "all" ? "الكل" : value === "pending" ? "لسه" : "مكتمل"}</Text></Pressable>)}</View>
+    <State loading={tasks.isLoading} error={tasks.error} retry={() => void tasks.refetch()} />
+    {(tasks.data ?? []).filter(item => filter === "all" || (filter === "completed" ? item.status === "completed" : item.status !== "completed")).map(item => <Card key={item.id}>
+      <Text style={ui.heading}>{item.status === "completed" ? "✓ " : ""}{item.title}</Text><Text style={ui.muted}>{item.scheduledFor} · {item.description}</Text>
+      <Action title={item.status === "completed" ? "إعادة فتح" : "تم الإنجاز"} disabled={complete.isPending || reopen.isPending} onPress={() => item.status === "completed" ? reopen.mutate({ taskId: item.id }) : complete.mutate({ taskId: item.id })} />
+      <View style={ui.chips}><Pressable onPress={() => { setEdit(item.id); setTitle(item.title); setDescription(item.description ?? ""); setDay(item.scheduledFor ?? plannerToday()); setPriority(item.priority); }}><Text style={ui.link}>تعديل</Text></Pressable>
+      <Pressable onPress={() => Alert.alert("حذف المهمة", item.title, [{ text: "إلغاء", style: "cancel" }, { text: "حذف", style: "destructive", onPress: () => remove.mutate({ taskId: item.id }) }])}><Text style={ui.link}>حذف</Text></Pressable></View>
+    </Card>)}
+  </Page>;
 }
-
-const styles = StyleSheet.create({ content: { padding: 20, gap: 12, paddingBottom: 30 }, title: { fontSize: 28, fontWeight: "900", textAlign: "right", color: colors.foreground }, subtitle: { textAlign: "right", color: colors.muted, marginBottom: 8 }, form: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 18, padding: 14, gap: 10 }, input: { borderWidth: 1, borderColor: colors.border, borderRadius: 12, padding: 12, textAlign: "right", color: colors.foreground, fontSize: 16 }, priorityRow: { flexDirection: "row-reverse", gap: 7 }, priority: { flex: 1, borderWidth: 1, borderColor: colors.border, borderRadius: 10, padding: 9, alignItems: "center" }, priorityActive: { backgroundColor: colors.primary, borderColor: colors.primary }, priorityText: { color: colors.muted, fontWeight: "700" }, priorityTextActive: { color: "#fff", fontWeight: "800" }, add: { backgroundColor: colors.primary, alignItems: "center", borderRadius: 12, padding: 13 }, addText: { color: "#fff", fontWeight: "800" }, disabled: { opacity: 0.45 }, task: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 16, padding: 15, flexDirection: "row-reverse", alignItems: "center", gap: 12 }, taskBody: { flex: 1 }, taskTitle: { color: colors.foreground, fontSize: 16, fontWeight: "800", textAlign: "right" }, taskMeta: { color: colors.muted, textAlign: "right", marginTop: 5 }, done: { textDecorationLine: "line-through", color: colors.muted }, check: { width: 48, height: 38, borderRadius: 11, backgroundColor: colors.primarySoft, alignItems: "center", justifyContent: "center" }, checked: { backgroundColor: "#dcfce7" }, checkText: { color: colors.primary, fontWeight: "900" }, empty: { textAlign: "center", color: colors.muted, padding: 30 },
-});

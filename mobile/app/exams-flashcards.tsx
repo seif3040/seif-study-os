@@ -1,29 +1,39 @@
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import { router } from "expo-router";
-import { ScreenContainer } from "@/components/screen-container";
-import { colors } from "@/constants/theme";
+import { Pressable, Text, View } from "react-native";
+import { Page, Card, Action, Field, State, ui } from "@/components/native-ui";
 import { trpc } from "@/lib/trpc";
-
+import { plannerToday } from "@shared/studyPlanner";
 export default function ExamsFlashcardsScreen() {
   const utils = trpc.useUtils();
   const exams = trpc.exams.list.useQuery();
   const decks = trpc.flashcards.list.useQuery();
   const [examTitle, setExamTitle] = useState("");
   const [deckTitle, setDeckTitle] = useState("");
+  const [deckId, setDeckId] = useState<number>();
+  const [examId, setExamId] = useState<number>();
   const [prompt, setPrompt] = useState("");
   const [answer, setAnswer] = useState("");
-  const createExam = trpc.exams.create.useMutation({ onSuccess: async () => { setExamTitle(""); await utils.exams.list.invalidate(); } });
-  const createDeck = trpc.flashcards.createDeck.useMutation({ onSuccess: async () => { setDeckTitle(""); await utils.flashcards.list.invalidate(); } });
-  const firstDeck = decks.data?.[0];
-  const createCard = trpc.flashcards.create.useMutation({ onSuccess: async () => { setPrompt(""); setAnswer(""); await utils.flashcards.list.invalidate(); } });
-  const review = trpc.flashcards.review.useMutation({ onSuccess: () => utils.flashcards.list.invalidate() });
-  return <ScreenContainer><ScrollView contentContainerStyle={styles.content}><Pressable onPress={() => router.back()}><Text style={styles.back}>‹ رجوع</Text></Pressable><Text style={styles.title}>امتحانات وفلاش كاردز</Text><Text style={styles.subtitle}>راجع بذكاء وخلي الجاهزية مبنية على الدروس اللي اخترتها.</Text><Create value={examTitle} setValue={setExamTitle} placeholder="اسم امتحان جديد" action="أضف امتحان" disabled={!examTitle.trim()} onPress={() => createExam.mutate({ title: examTitle })} /><Create value={deckTitle} setValue={setDeckTitle} placeholder="اسم مجموعة فلاش كارد" action="أضف مجموعة" disabled={!deckTitle.trim()} onPress={() => createDeck.mutate({ title: deckTitle })} />
-    {firstDeck ? <View style={styles.cardForm}><Text style={styles.section}>إضافة كارت إلى: {firstDeck.title}</Text><TextInput value={prompt} onChangeText={setPrompt} placeholder="السؤال" placeholderTextColor={colors.muted} style={styles.inputFull} /><TextInput value={answer} onChangeText={setAnswer} placeholder="الإجابة" placeholderTextColor={colors.muted} style={styles.inputFull} /><Pressable disabled={!prompt.trim() || !answer.trim()} onPress={() => createCard.mutate({ deckId: firstDeck.id, prompt, answer })} style={[styles.primary, (!prompt.trim() || !answer.trim()) && styles.disabled]}><Text style={styles.primaryText}>أضف كارت</Text></Pressable></View> : null}
-    <Text style={styles.section}>الامتحانات</Text>{(exams.data ?? []).map(item => <View key={item.exam.id} style={styles.row}><View style={styles.body}><Text style={styles.rowTitle}>{item.exam.title}</Text><Text style={styles.muted}>{item.subject ?? "بدون مادة"} · الجاهزية {item.readiness.score}%</Text></View><Text style={styles.badge}>{item.readiness.score >= 70 ? "جاهز" : "كمّل"}</Text></View>)}
-    <Text style={styles.section}>المجموعات</Text>{(decks.data ?? []).map(deck => <View key={deck.id} style={styles.deck}><Text style={styles.rowTitle}>{deck.title}</Text><Text style={styles.muted}>{deck.stats.total} كارت · جديد {deck.stats.new} · متقن {deck.stats.mastered}</Text>{deck.cards.slice(0, 3).map(card => <View key={card.id} style={styles.cardRow}><Text style={styles.cardPrompt}>{card.prompt}</Text><Pressable onPress={() => review.mutate({ cardId: card.id, result: "good" })} style={styles.small}><Text style={styles.smallText}>عرفتها</Text></Pressable></View>)}</View>)}
-  </ScrollView></ScreenContainer>;
+  const [total, setTotal] = useState("");
+  const [correct, setCorrect] = useState("");
+  const [revealed, setRevealed] = useState<number>();
+  const createExam = trpc.exams.create.useMutation({ onSuccess: () => { setExamTitle(""); void utils.exams.list.invalidate(); } });
+  const createDeck = trpc.flashcards.createDeck.useMutation({ onSuccess: () => { setDeckTitle(""); void utils.flashcards.list.invalidate(); } });
+  const createCard = trpc.flashcards.create.useMutation({ onSuccess: () => { setPrompt(""); setAnswer(""); void utils.flashcards.list.invalidate(); } });
+  const review = trpc.flashcards.review.useMutation({ onSuccess: () => { setRevealed(undefined); void utils.flashcards.list.invalidate(); } });
+  const attempt = trpc.exams.completeAttempt.useMutation({ onSuccess: () => { setExamId(undefined); setTotal(""); setCorrect(""); void utils.exams.list.invalidate(); void utils.dashboard.invalidate(); } });
+  const selected = decks.data?.find(item => item.id === deckId) ?? decks.data?.[0];
+  const validScore = total !== "" && correct !== "" && Number.isInteger(+total) && Number.isInteger(+correct) && +total > 0 && +total <= 500 && +correct >= 0 && +correct <= +total;
+  return <Page title="الامتحانات والفلاش كاردز">
+    <State loading={exams.isLoading} error={exams.error} retry={() => void exams.refetch()} />
+    <Card><Field value={examTitle} onChangeText={setExamTitle} maxLength={200} placeholder="اسم امتحان جديد" /><Action title="إضافة الامتحان" disabled={!examTitle.trim() || createExam.isPending} onPress={() => createExam.mutate({ title: examTitle.trim() })} /></Card>
+    {(exams.data ?? []).filter(item => !item.exam.archivedAt).map(item => <Card key={item.exam.id}><Text style={ui.heading}>{item.exam.title}</Text><Text style={ui.muted}>{item.subject ?? "بدون مادة"} · الجاهزية {item.readiness.score}%</Text><Action title="تسجيل نتيجة امتحان" onPress={() => setExamId(item.exam.id)} />
+      {examId === item.exam.id && <><Field value={total} onChangeText={setTotal} keyboardType="number-pad" placeholder="عدد الأسئلة" /><Field value={correct} onChangeText={setCorrect} keyboardType="number-pad" placeholder="عدد الإجابات الصحيحة" /><Action title="حفظ نتيجة النهارده" disabled={!validScore || attempt.isPending} onPress={() => attempt.mutate({ examId: item.exam.id, takenOn: plannerToday(), totalQuestions: +total, correctAnswers: +correct, difficulty: "medium", missedTopics: [] })} /></>}
+    </Card>)}
+    <Card><Text style={ui.heading}>مجموعة فلاش كاردز</Text><Field value={deckTitle} onChangeText={setDeckTitle} maxLength={180} placeholder="اسم المجموعة" /><Action title="أضف مجموعة" disabled={!deckTitle.trim() || createDeck.isPending} onPress={() => createDeck.mutate({ title: deckTitle.trim() })} /></Card>
+    <View style={ui.chips}>{decks.data?.map(deck => <Pressable key={deck.id} onPress={() => { setDeckId(deck.id); setRevealed(undefined); }}><Text style={ui.link}>{deck.title}</Text></Pressable>)}</View>
+    {selected && <>
+      <Card><Text style={ui.heading}>إضافة إلى {selected.title}</Text><Field value={prompt} onChangeText={setPrompt} multiline placeholder="السؤال" maxLength={10000} /><Field value={answer} onChangeText={setAnswer} multiline placeholder="الإجابة" maxLength={10000} /><Action title="احفظ الكارت" disabled={!prompt.trim() || !answer.trim() || createCard.isPending} onPress={() => createCard.mutate({ deckId: selected.id, prompt: prompt.trim(), answer: answer.trim() })} /></Card>
+      {selected.cards.map(card => <Card key={card.id}><Text style={ui.heading}>{card.prompt}</Text>{revealed === card.id ? <><Text style={ui.text}>{card.answer}</Text><View style={ui.chips}>{(["again","good","mastered"] as const).map(result => <Pressable key={result} disabled={review.isPending} onPress={() => review.mutate({ cardId: card.id, result })}><Text style={ui.link}>{result === "again" ? "راجع تاني" : result === "good" ? "عرفتها" : "أتقنتها"}</Text></Pressable>)}</View></> : <Action title="إظهار الإجابة" onPress={() => setRevealed(card.id)} />}</Card>)}
+    </>}
+  </Page>;
 }
-function Create({ value, setValue, placeholder, action, disabled, onPress }: { value: string; setValue: (value: string) => void; placeholder: string; action: string; disabled: boolean; onPress: () => void }) { return <View style={styles.create}><TextInput value={value} onChangeText={setValue} placeholder={placeholder} placeholderTextColor={colors.muted} style={styles.input} /><Pressable disabled={disabled} onPress={onPress} style={[styles.primary, disabled && styles.disabled]}><Text style={styles.primaryText}>{action}</Text></Pressable></View>; }
-const styles = StyleSheet.create({ content: { padding: 20, paddingBottom: 50 }, back: { color: colors.primary, textAlign: "right", fontWeight: "800", fontSize: 16 }, title: { color: colors.foreground, fontSize: 30, fontWeight: "900", textAlign: "right", marginTop: 16 }, subtitle: { color: colors.muted, textAlign: "right", marginTop: 6, marginBottom: 18 }, create: { flexDirection: "row-reverse", gap: 8, marginBottom: 10 }, input: { flex: 1, backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: 11, padding: 12, textAlign: "right", color: colors.foreground }, inputFull: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: 11, padding: 12, textAlign: "right", color: colors.foreground, marginTop: 8 }, primary: { backgroundColor: colors.primary, borderRadius: 11, paddingHorizontal: 13, paddingVertical: 12, justifyContent: "center", alignItems: "center" }, primaryText: { color: "#fff", fontWeight: "900" }, disabled: { opacity: 0.45 }, cardForm: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: 16, padding: 12, marginTop: 8 }, section: { color: colors.foreground, fontSize: 19, fontWeight: "900", textAlign: "right", marginTop: 18, marginBottom: 8 }, row: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: 16, padding: 14, flexDirection: "row-reverse", alignItems: "center", gap: 10, marginBottom: 8 }, body: { flex: 1 }, rowTitle: { color: colors.foreground, fontWeight: "800", textAlign: "right" }, muted: { color: colors.muted, textAlign: "right", marginTop: 4, fontSize: 12 }, badge: { color: colors.primary, backgroundColor: colors.primarySoft, padding: 7, borderRadius: 8, fontWeight: "800" }, deck: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: 16, padding: 14, marginBottom: 8 }, cardRow: { borderTopColor: colors.border, borderTopWidth: 1, marginTop: 10, paddingTop: 10, flexDirection: "row-reverse", alignItems: "center", gap: 8 }, cardPrompt: { color: colors.foreground, textAlign: "right", flex: 1 }, small: { backgroundColor: colors.primarySoft, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 9 }, smallText: { color: colors.primary, fontWeight: "800" },
-});
