@@ -34,6 +34,8 @@ jobs:
           packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
           log-accepted-android-sdk-licenses: false
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
       - name: Install server types and native dependencies in cloud
         run: |
           pnpm install --frozen-lockfile
@@ -44,6 +46,8 @@ jobs:
         run: node --experimental-strip-types --test mobile/scripts/focus-time.test.mjs
       - name: Type check native screens against live API contract
         run: cd mobile && node scripts/check.cjs
+      - name: Verify native JavaScript bundle before Android compilation
+        run: cd mobile && npx expo export --platform android --output-dir /tmp/seif-native-bundle-check
       - name: Generate native Android project
         run: |
           cd mobile
