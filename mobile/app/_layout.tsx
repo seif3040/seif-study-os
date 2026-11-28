@@ -55,7 +55,7 @@ function AuthenticatedStack() {
       <Stack.Screen name="coins" />
       <Stack.Screen name="quran" />
       <Stack.Screen name="prayers" />
-      <Stack.Screen name="year-review" /><Stack.Screen name="lesson" /><Stack.Screen name="sources" />
+      <Stack.Screen name="year-review" /><Stack.Screen name="lesson" /><Stack.Screen name="sources" /><Stack.Screen name="daily-plan" />
     </Stack.Protected>
   </Stack>;
 }

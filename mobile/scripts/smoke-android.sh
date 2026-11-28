@@ -21,4 +21,5 @@ fi
 adb shell dumpsys activity activities > "$GITHUB_WORKSPACE/native-smoke/activities.txt"
 grep -E 'mResumedActivity.*com.seifstudy.os|topResumedActivity.*com.seifstudy.os' "$GITHUB_WORKSPACE/native-smoke/activities.txt"
 if grep -E 'FATAL EXCEPTION|com.facebook.react.common.JavascriptException' "$GITHUB_WORKSPACE/native-smoke/logcat.txt"; then exit 1; fi
+grep -q 'شعار Seif Study' "$GITHUB_WORKSPACE/native-smoke/login.xml"
 echo "Native login rendered successfully without opening an external browser."

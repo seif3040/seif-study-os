@@ -1,3 +1,4 @@
+import { ExamManager } from "@/components/ExamManager";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { Page, Card, Action, Field, State, ui } from "@/components/native-ui";
@@ -24,11 +25,7 @@ export default function ExamsFlashcardsScreen() {
   const selected = decks.data?.find(item => item.id === deckId) ?? decks.data?.[0];
   const validScore = total !== "" && correct !== "" && Number.isInteger(+total) && Number.isInteger(+correct) && +total > 0 && +total <= 500 && +correct >= 0 && +correct <= +total;
   return <Page title="الامتحانات والفلاش كاردز">
-    <State loading={exams.isLoading} error={exams.error} retry={() => void exams.refetch()} />
-    <Card><Field value={examTitle} onChangeText={setExamTitle} maxLength={200} placeholder="اسم امتحان جديد" /><Action title="إضافة الامتحان" disabled={!examTitle.trim() || createExam.isPending} onPress={() => createExam.mutate({ title: examTitle.trim() })} /></Card>
-    {(exams.data ?? []).filter(item => !item.exam.archivedAt).map(item => <Card key={item.exam.id}><Text style={ui.heading}>{item.exam.title}</Text><Text style={ui.muted}>{item.subject ?? "بدون مادة"} · الجاهزية {item.readiness.score}%</Text><Action title="تسجيل نتيجة امتحان" onPress={() => setExamId(item.exam.id)} />
-      {examId === item.exam.id && <><Field value={total} onChangeText={setTotal} keyboardType="number-pad" placeholder="عدد الأسئلة" /><Field value={correct} onChangeText={setCorrect} keyboardType="number-pad" placeholder="عدد الإجابات الصحيحة" /><Action title="حفظ نتيجة النهارده" disabled={!validScore || attempt.isPending} onPress={() => attempt.mutate({ examId: item.exam.id, takenOn: plannerToday(), totalQuestions: +total, correctAnswers: +correct, difficulty: "medium", missedTopics: [] })} /></>}
-    </Card>)}
+    <ExamManager />
     <Card><Text style={ui.heading}>مجموعة فلاش كاردز</Text><Field value={deckTitle} onChangeText={setDeckTitle} maxLength={180} placeholder="اسم المجموعة" /><Action title="أضف مجموعة" disabled={!deckTitle.trim() || createDeck.isPending} onPress={() => createDeck.mutate({ title: deckTitle.trim() })} /></Card>
     <View style={ui.chips}>{decks.data?.map(deck => <Pressable key={deck.id} onPress={() => { setDeckId(deck.id); setRevealed(undefined); }}><Text style={ui.link}>{deck.title}</Text></Pressable>)}</View>
     {selected && <>

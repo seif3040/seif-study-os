@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { useState } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
 import * as Crypto from "expo-crypto";
@@ -25,6 +26,7 @@ export default function Schedule() {
   const sessions = planner.data?.studySessions?.filter(item => item.day === day) ?? [];
   return <Page title="جدول المذاكرة" refresh={refresh} refreshing={planner.isRefetching}>
     <View style={ui.chips}>{[-1,0,1,2,3,4,5].map(offset => { const date = shiftPlannerDay(plannerToday(),offset); return <Pressable key={date} onPress={() => setDay(date)}><Text style={[ui.link, day === date && { textDecorationLine: "underline" }]}>{plannerDays[plannerWeekday(date)]} {date.slice(5)}</Text></Pressable>; })}</View>
+    <Action title="مصادر الدروس والمدرسين" onPress={()=>router.push("/sources")}/><Action title="اقتراح خطة مذاكرة النهارده" onPress={()=>router.push("/daily-plan")}/>
     <State loading={planner.isLoading} error={planner.error} retry={() => void planner.refetch()} />
     {slots.map(slot => <Card key={slot.id}><Text style={ui.heading}>{slot.title}</Text><Text style={ui.muted}>{slot.start} — {slot.end}</Text>
       <Text style={ui.muted}>{planner.data?.attendance.some(row => row.slotId === slot.id && row.day === day) ? "تم تسجيل الحضور" : "لم يُسجّل الحضور"}</Text>
