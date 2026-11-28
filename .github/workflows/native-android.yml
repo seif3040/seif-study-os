@@ -66,13 +66,14 @@ jobs:
         run: |
           cd mobile/android
           chmod +x gradlew
-          ./gradlew :app:assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,x86_64
+          ./gradlew :app:assembleRelease --no-daemon --build-cache -PreactNativeArchitectures=arm64-v8a,x86_64
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk
-          cp app/build/outputs/apk/release/app-release.apk ../../seif-study-native.apk
+          cp app/build/outputs/apk/release/app-release.apk ../seif-study-native.apk
       - uses: actions/upload-artifact@v4
         with:
           name: native-apk
           path: mobile/seif-study-native.apk
+          if-no-files-found: error
           retention-days: 14
       - name: Enable cloud emulator acceleration
         run: |
