@@ -27,7 +27,7 @@ export function ExamManager(){
  {(q.data??[]).filter(e=>Boolean(e.exam.archivedAt)===archived).map(e=><Card key={e.exam.id}><Text style={ui.heading}>{e.exam.title}</Text><Text style={ui.muted}>{e.subject??"بدون مادة"} · الجاهزية {e.readiness.score}٪</Text>
  {e.nextScheduledAt&&<Text style={ui.text}>{new Date(e.nextScheduledAt).toLocaleString("ar-EG",{timeZone:"Africa/Cairo"})}</Text>}
  {e.lessons.map(l=><Text key={l.id} style={ui.muted}>{l.title}</Text>)}
- {e.attempts.map(a=><Text key={a.id} style={ui.text}>{new Date(a.completedAt).toLocaleDateString("ar-EG")} · {a.correctAnswers}/{a.totalQuestions} · {a.score}٪</Text>)}
+ {e.attempts.map(a=><Text key={a.id} style={ui.text}>{new Date(a.takenOn??a.recordedAt).toLocaleDateString("ar-EG",{timeZone:"Africa/Cairo"})} · {a.score}٪</Text>)}
  <Action title="تعديل الامتحان" onPress={()=>{setEditing(e.exam.id);setTitle(e.exam.title);setSubject(e.exam.subjectId??undefined);setLessons(e.lessons.map(l=>l.id));setDay("");}}/>
  <Action title={archived?"إلغاء الأرشفة":"أرشفة الامتحان"} disabled={archive.isPending} onPress={()=>archive.mutate({examId:e.exam.id,archived:!archived})}/>
  {!archived&&<Action title="تسجيل نتيجة" onPress={()=>{setAttempt(e.exam.id);setTotal("");setCorrect("");setTaken(plannerToday())}}/>}
