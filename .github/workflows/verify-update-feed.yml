@@ -1,0 +1,58 @@
+name: Verify published update
+on:
+  push:
+    branches: [native-android]
+    paths: ['.github/workflows/verify-update-feed.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Download published update metadata
+        run: gh release download native-android-preview --repo "$GITHUB_REPOSITORY" --pattern update.json --dir verification
+      - name: Verify real download size and SHA-256
+        shell: bash
+        run: |
+          cd verification
+          python3 - <<'PY'
+          import hashlib, json, pathlib, urllib.parse, urllib.request
+          data = json.loads(pathlib.Path("update.json").read_text())
+          assert data["schema"] == 1 and data["packageName"] == "com.seifstudy.os"
+          url = urllib.parse.urlparse(data["url"])
+          assert url.scheme == "https" and url.netloc == "github.com"
+          assert url.path == "/seif3040/seif-study-os/releases/download/native-android-preview/seif-study-native-" + str(data["versionCode"]) + ".apk"
+          digest = hashlib.sha256()
+          size = 0
+          with urllib.request.urlopen(data["url"], timeout=120) as response, open("update.apk","wb") as target:
+            while True:
+              block = response.read(1048576)
+              if not block: break
+              size += len(block)
+              assert size <= 536870912
+              target.write(block)
+              digest.update(block)
+          assert size == data["size"] and digest.hexdigest() == data["sha256"]
+          print("Verified real update download:", data["version"], data["versionCode"], size, "bytes")
+          PY
+      - name: Verify Android package, display name and original signing certificate
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk_tools=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$sdk_tools" verify --print-certs verification/update.apk | tee verification/certificate.txt
+          grep -q '25131fe4685a0ffcccd57bf1517c2672f864e9c8f06683320cd4cc7ef7e1df95' verification/certificate.txt
+          "$(dirname "$sdk_tools")/aapt" dump badging verification/update.apk > verification/package.txt
+          python3 - <<'PY'
+          import json, pathlib, re
+          data=json.loads(pathlib.Path("verification/update.json").read_text())
+          text=pathlib.Path("verification/package.txt").read_text()
+          assert "package: name='com.seifstudy.os'" in text
+          assert int(re.search(r"versionCode='(\d+)'",text).group(1)) == data["versionCode"]
+          assert "application-label:'Seif Study'" in text
+          print("Verified Seif Study display name, Android version and original signing key.")
+          PY
