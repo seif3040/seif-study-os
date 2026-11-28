@@ -40,6 +40,8 @@ jobs:
           cd mobile
           npm install --legacy-peer-deps
           npx expo install --fix --npm
+      - name: Test timer behavior when backgrounded or paused
+        run: node --experimental-strip-types --test mobile/scripts/focus-time.test.mjs
       - name: Type check native screens against live API contract
         run: cd mobile && node scripts/check.cjs
       - name: Generate native Android project
@@ -52,6 +54,10 @@ jobs:
           set -euo pipefail
           test -n "$ANDROID_SIGNING_PASSWORD"
           openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in mobile-signing/seif-study.p12.enc -out "$ANDROID_KEYSTORE_PATH" -pass env:ANDROID_SIGNING_PASSWORD
+      - name: Configure reliable Maven Central mirror
+        run: |
+          mkdir -p "$HOME/.gradle/init.d"
+          cp mobile/scripts/cloud-mirror.gradle "$HOME/.gradle/init.d/cloud-mirror.gradle"
       - name: Compile independent native APK
         run: |
           cd mobile/android

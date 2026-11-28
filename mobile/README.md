@@ -1,35 +1,31 @@
-# Seif Study OS Mobile
+# Seif Study Native Android
 
-Native Expo/React Native Android client for Seif Study OS.
+This client uses React Native views and an embedded Hermes JavaScript bundle.
+It is not a TWA or a wrapper around the Seif Study website and does not launch Brave to display its interface.
+It uses the existing production API at https://seif-study-os.vercel.app and the same private owner account.
 
-## Shared data architecture
+## Cloud-only development and builds
+Source branch: native-android. Workflow: Native Android.
+GitHub-hosted runners install packages, type check, generate Android files, compile the signed release, and run a real Android emulator smoke test.
+No tools, SDK, emulator, dependencies, or source checkout need to be installed on the owner's computer.
+The existing encrypted signing backup and Actions secret are reused. Application ID com.seifstudy.os preserves in-place upgrade from the old TWA.
 
-This app does not create a second database. It authenticates against the existing private owner endpoint and calls the existing `/api/trpc` procedures with a short-lived Bearer session. The web client continues to use its signed HTTP-only cookie session. Both clients resolve to the same MySQL/TiDB records and S3-backed files.
+## Implemented native flows
+- Private sign-in with SecureStore, protected routes, expiry handling and sign-out.
+- Dashboard, pull-to-refresh, shared Coins and activity metrics.
+- Task create/edit/delete/complete/reopen with validation and confirmations.
+- Subjects, selected chapters/lessons, progress, completion and review.
+- Weekly schedule, class attendance with lesson selection, planned study completion.
+- Books and solved lesson tracking, homework listing, mistake review and creation.
+- Exams, exam result entry, flashcard groups/create/reveal/spaced review.
+- Habits/goals, notebooks and documents, calendar, analytics, rewards and achievements.
+- Focus timer persisted against wall-clock time, pause/resume, local Android reminders.
+- Assistant chat through the existing AI endpoint with disclosure and native text-to-speech.
+- Native video/file player; third-party lesson websites can be viewed inside a dedicated content WebView, without replacing the native app shell or opening a browser.
 
-## Local development
-
-```bash
-cd mobile
-pnpm install
-EXPO_PUBLIC_API_BASE_URL=https://seifstudy-ufsrnaxx.manus.space pnpm start
-```
-
-For a local backend, use `EXPO_PUBLIC_API_BASE_URL=http://YOUR_COMPUTER_IP:3000` from a physical Android device; `localhost` points to the device itself.
-
-## Current native foundation
-
-- Private single-account sign-in with secure device storage.
-- Shared dashboard metrics and Coins.
-- Shared task list, task creation, and completion rewards.
-- Native 45-minute focus / 15-minute break timer.
-- Study Video safe external launcher with the same server session tracking.
-- Seify assistant request screen connected to the existing assistant router.
-- RTL Arabic-first navigation and mobile-safe layouts.
-- Dedicated native routes for the study plan, habits/goals, exams/flashcards, Notebook AI, and analytics/rewards/calendar.
-- SDK-compatible document picking, free device Arabic speech playback, focus wake lock, and break notifications.
-
-## Android builds
-
-`eas.json` contains internal APK and production AAB profiles. Run `eas build -p android --profile preview` for a shareable APK or `eas build -p android --profile production` for a Play Store bundle. EAS manages the Android signing key after the owner signs in and confirms the project identity.
-
-The remaining parity work is device QA plus deeper native flows such as editing/deleting every entity, exam attempts, push notification verification, and the full Android voice-input path. These continue to reuse the same typed tRPC procedures; no migration or second database is required.
+## Verification and limits
+Native type checking includes the current server API types. The checker reports the existing server-only TS2345 at routers.ts:397 without editing the website; all unexpected type errors fail the build.
+Automated timer tests cover app backgrounding, paused timers and expired breaks.
+The emulator smoke test installs the signed APK, checks native sign-in controls and the foreground package, rejects a WebView sign-in, and checks fatal logs.
+Authenticated workflows still require owner acceptance testing; no password is packaged in the app or used by CI.
+Third-party platforms can restrict embedded playback, DRM, downloads or microphone access. Native app data still requires the existing server; this does not claim full offline parity with the website.

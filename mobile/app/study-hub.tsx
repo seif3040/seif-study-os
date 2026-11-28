@@ -61,7 +61,7 @@ export default function StudyHubScreen() {
 
     <Section title="خطة المذاكرة" hint={`${activeLessons.length} درس محفوظ`}>
       <View style={styles.createRow}><TextInput value={subjectTitle} onChangeText={setSubjectTitle} placeholder="اسم مادة جديدة" placeholderTextColor={colors.muted} style={styles.input} /><Pressable disabled={!subjectTitle.trim() || createSubject.isPending} onPress={() => createSubject.mutate({ title: subjectTitle })} style={styles.smallButton}><Text style={styles.smallButtonText}>أضف مادة</Text></Pressable></View>
-      {rows.length === 0 ? <Empty text="لسه مفيش خطة. أضف مادة من الويب أو من النسخة الكاملة قريبًا." /> : rows.slice(0, 12).map((row, index) => <View key={`${row.subject?.id}-${row.chapter?.id}-${row.lesson?.id}-${index}`} style={styles.row}><View style={styles.rowBody}><Text style={styles.rowTitle}>{row.lesson?.title ?? row.chapter?.title ?? row.subject?.title}</Text><Text style={styles.muted}>{row.subject?.title}{row.chapter?.title ? ` · ${row.chapter.title}` : ""}</Text></View><Text style={styles.progress}>{row.progress?.progress ?? 0}%</Text></View>)}
+      {rows.length === 0 ? <Empty text="لسه مفيش خطة. ابدأ بإضافة مادة." /> : rows.slice(0, 12).map((row, index) => <View key={`${row.subject?.id}-${row.chapter?.id}-${row.lesson?.id}-${index}`} style={styles.row}><View style={styles.rowBody}><Text style={styles.rowTitle}>{row.lesson?.title ?? row.chapter?.title ?? row.subject?.title}</Text><Text style={styles.muted}>{row.subject?.title}{row.chapter?.title ? ` · ${row.chapter.title}` : ""}</Text></View><Text style={styles.progress}>{row.progress?.progress ?? 0}%</Text></View>)}
     </Section>
 
     <Section title="العادات والأهداف" hint="خطوة صغيرة كل يوم">

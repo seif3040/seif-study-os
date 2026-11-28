@@ -1,6 +1,6 @@
 import "react-native-gesture-handler";
 import { QueryClient, QueryClientProvider, QueryCache, MutationCache } from "@tanstack/react-query";
-import { Redirect, Stack, useSegments } from "expo-router";
+import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useState } from "react";
 import { ActivityIndicator, Alert, View } from "react-native";
@@ -27,9 +27,26 @@ export default function RootLayout() {
 }
 function AuthenticatedStack() {
   const { authenticated, loading } = useMobileAuth();
-  const segments = useSegments();
   if (loading) return <View style={{ flex: 1, justifyContent: "center" }}><ActivityIndicator /></View>;
-  if (!authenticated && segments[0] !== "login") return <Redirect href="/login" />;
-  if (authenticated && segments[0] === "login") return <Redirect href="/(tabs)" />;
-  return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: "#f5f6fa" } }} />;
+  return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: "#f5f6fa" } }}>
+    <Stack.Screen name="index" />
+    <Stack.Protected guard={!authenticated}><Stack.Screen name="login" /></Stack.Protected>
+    <Stack.Protected guard={authenticated}>
+      <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="achievements" />
+      <Stack.Screen name="assistant" />
+      <Stack.Screen name="calendar" />
+      <Stack.Screen name="exams-flashcards" />
+      <Stack.Screen name="habits-goals" />
+      <Stack.Screen name="insights" />
+      <Stack.Screen name="notebooks" />
+      <Stack.Screen name="plan" />
+      <Stack.Screen name="rewards" />
+      <Stack.Screen name="study-hub" />
+      <Stack.Screen name="video" />
+      <Stack.Screen name="schedule" />
+      <Stack.Screen name="resources" />
+      <Stack.Screen name="settings" />
+    </Stack.Protected>
+  </Stack>;
 }

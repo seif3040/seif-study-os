@@ -6,6 +6,7 @@ import { AppState, Alert, Pressable, StyleSheet, Text, View } from "react-native
 import { ScreenContainer } from "@/components/screen-container";
 import { colors } from "@/constants/theme";
 import { trpc } from "@/lib/trpc";
+import { remainingSeconds, restTarget } from "@/lib/focus-time";
 type Timer = { phase: "idle" | "focus" | "break"; sessionId: number | null; target: number | null; left: number; notification?: string };
 const idle: Timer = { phase: "idle", sessionId: null, target: null, left: 2700 };
 const key = "seif-native-focus-v2";
@@ -20,7 +21,7 @@ export default function FocusScreen() {
   const start = trpc.pomodoro.start.useMutation();
   const pause = trpc.pomodoro.setPaused.useMutation();
   const complete = trpc.pomodoro.complete.useMutation();
-  const left = timer.target ? Math.max(0, Math.ceil((timer.target - now) / 1000)) : timer.left;
+  const left = remainingSeconds(timer.target, timer.left, now);
   useEffect(() => {
     let live = true;
     AsyncStorage.getItem(key).then(raw => {
@@ -54,8 +55,12 @@ export default function FocusScreen() {
     try {
       await complete.mutateAsync({ sessionId: timer.sessionId });
       await cancelNotice();
-      const notification = await notify(900, "خلصت الاستراحة. جاهز للجلسة الجاية؟");
-      setTimer({ phase: "break", sessionId: null, target: Date.now() + 900000, left: 900, notification });
+      const target = restTarget(timer.target, Date.now());
+      const seconds = remainingSeconds(target, 900, Date.now());
+      if (seconds > 0) {
+        const notification = await notify(seconds, "خلصت الاستراحة. جاهز للجلسة الجاية؟");
+        setTimer({ phase: "break", sessionId: null, target, left: seconds, notification });
+      } else setTimer(idle);
       void utils.invalidate();
     } catch { setTimer(value => ({ ...value, target: null, left: 0 })); }
     finally { finishing.current = false; setBusy(false); }
