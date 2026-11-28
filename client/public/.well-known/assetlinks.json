@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.seifstudy.os",
+      "sha256_cert_fingerprints": [
+        "25:13:1F:E4:68:5A:0F:FC:CC:D5:7B:F1:51:7C:26:72:F8:64:E9:C8:F0:66:83:32:0C:D4:CC:7E:F7:E1:DF:95"
+      ]
+    }
+  }
+]
