@@ -1,3 +1,4 @@
+import { WeeklyStudy } from "@/components/WeeklyStudy";
 import {useState} from "react";
 import {Text} from "react-native";
 import {router} from "expo-router";
@@ -10,7 +11,7 @@ export function TodayExtras(){
  const complete=trpc.tasks.complete.useMutation({onSuccess:()=>utils.invalidate()}),reopen=trpc.tasks.reopen.useMutation({onSuccess:()=>utils.invalidate()}),review=trpc.studyPlan.review.useMutation({onSuccess:()=>utils.invalidate()}),sleep=trpc.planner.logSleep.useMutation({onSuccess:()=>utils.invalidate()});
  const homework=(tasks.data??[]).filter(t=>t.category==="واجب"&&t.status==="open").sort((a,b)=>(a.deadline?.getTime()??Infinity)-(b.deadline?.getTime()??Infinity));
  const next=summary.data?.upcomingExams[0],due=reviews.data??[],today=summary.data?.todaysTasks??[],done=today.filter(t=>t.status==="completed").length;
- return <>
+ return <><WeeklyStudy />
  <Card><Text style={ui.heading}>إنجاز اليوم · {today.length?Math.round(done*100/today.length):0}٪</Text><Text style={ui.muted}>{done} من {today.length} مهام خلصت</Text>
  {today.map(t=><Action key={t.id} title={(t.status==="completed"?"✓ ":"")+t.title} disabled={complete.isPending||reopen.isPending} onPress={()=>t.status==="completed"?reopen.mutate({taskId:t.id}):complete.mutate({taskId:t.id})}/>)}
  <Action title="التقويم والمهام" onPress={()=>router.push("/calendar")}/></Card>

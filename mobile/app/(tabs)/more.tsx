@@ -5,6 +5,7 @@ import { colors } from "@/constants/theme";
 import { useMobileAuth } from "@/hooks/use-mobile-auth";
 
 const items = [
+{title:"مصادر الدروس",detail:"المدرسين والمنصات ونظام المتابعة",route:"/sources"},
 {"title":"البحث","detail":"ابحث في المواد والدروس والمهام","route":"/search"},
 {"title":"المتراكم","detail":"دروس محتاجة تتلحق","route":"/backlog"},
 {"title":"التقييمات","detail":"متابعة تقييمات الترم الأول","route":"/assessments"},
