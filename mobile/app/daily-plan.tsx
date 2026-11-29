@@ -1,8 +1,12 @@
+import { useTheme } from "@/hooks/use-theme";
+import type { ThemeColors } from "@/constants/theme";
 import {useState} from "react";
 import {Text,View,Pressable} from "react-native";
-import {Page,Card,Action,Field,State,ui} from "@/components/native-ui";
+import {Page,Card,Action,Field,State,useUI} from "@/components/native-ui";
 import {trpc} from "@/lib/trpc";
 export default function DailyPlan(){
+ const { colors } = useTheme(); const ui = useUI();
+
  const utils=trpc.useUtils(),[count,setCount]=useState("2"),[reserve,setReserve]=useState("60"),[budget,setBudget]=useState("120"),[subjectId,setSubject]=useState<number>(),[exclude,setExclude]=useState<number[]>([]);
  const input={count:+count,reserve:+reserve,budget:+budget,subjectId,exclude};
  const valid=[+count,+reserve,+budget].every(Number.isInteger)&&+count>=1&&+count<=20&&+reserve>=0&&+reserve<=1440&&+budget>=5&&+budget<=1440;

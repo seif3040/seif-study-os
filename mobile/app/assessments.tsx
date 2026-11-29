@@ -1,10 +1,14 @@
+import { useTheme } from "@/hooks/use-theme";
+import type { ThemeColors } from "@/constants/theme";
 import { useState } from "react";
 import { Text, View, Pressable } from "react-native";
-import { Page, Card, Action, State, ui } from "@/components/native-ui";
+import { Page, Card, Action, State, useUI } from "@/components/native-ui";
 import { assessmentCatalog, assessmentGroups, type AssessmentStatus } from "@shared/assessments";
 import { trpc } from "@/lib/trpc";
 const labels: Record<AssessmentStatus,string> = {pending:"لسه مفتوح",backlog:"متراكم",completed:"مكتمل"};
 export default function Assessments() {
+ const { colors } = useTheme(); const ui = useUI();
+
  const q=trpc.planner.list.useQuery(), utils=trpc.useUtils();
  const [subject,setSubject]=useState<string>(assessmentGroups[0].subject);
  const [filter,setFilter]=useState<AssessmentStatus|"all">("all");

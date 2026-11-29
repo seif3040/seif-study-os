@@ -1,10 +1,14 @@
+import { useTheme } from "@/hooks/use-theme";
+import type { ThemeColors } from "@/constants/theme";
 import {useEffect,useState} from "react";
 import {Alert,Text} from "react-native";
-import {Page,Card,Action,State,ui} from "@/components/native-ui";
+import {Page,Card,Action,State,useUI} from "@/components/native-ui";
 import {trpc} from "@/lib/trpc";
 import {nawafil} from "@shared/nawafil";
 import {plannerToday} from "@shared/studyPlanner";
 export default function Prayers(){
+ const { colors } = useTheme(); const ui = useUI();
+
  const q=trpc.prayers.today.useQuery(undefined,{refetchInterval:60000}), planner=trpc.planner.list.useQuery(),utils=trpc.useUtils();
  const [now,setNow]=useState(new Date());useEffect(()=>{const id=setInterval(()=>setNow(new Date()),15000);return()=>clearInterval(id)},[]);
  const day=plannerToday(now),clock=new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Cairo",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(now);

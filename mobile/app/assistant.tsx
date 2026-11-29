@@ -3,10 +3,13 @@ import * as Speech from "expo-speech";
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
 import { ScreenContainer } from "@/components/screen-container";
-import { colors } from "@/constants/theme";
+import { useTheme } from "@/hooks/use-theme";
+import type { ThemeColors } from "@/constants/theme";
 import { trpc } from "@/lib/trpc";
 type Message = { role: "user" | "assistant"; content: string };
 export default function AssistantScreen() {
+ const { colors } = useTheme(); const s = buildStyles(colors);
+
   const [message, setMessage] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [consent, setConsent] = useState(false);
@@ -36,10 +39,10 @@ export default function AssistantScreen() {
     <Pressable accessibilityRole="button" disabled={!message.trim() || chat.isPending} onPress={requestSend} style={s.button}>{chat.isPending ? <ActivityIndicator color="white" /> : <Text style={s.buttonText}>إرسال</Text>}</Pressable>
   </ScrollView></ScreenContainer>;
 }
-const s = StyleSheet.create({
+const buildStyles = (colors: ThemeColors) => StyleSheet.create({
   content: { padding: 20, gap: 14, paddingBottom: 40 }, back: { color: colors.primary, textAlign: "right", fontWeight: "700", paddingVertical: 8 },
   title: { fontSize: 30, fontWeight: "900", color: colors.foreground, textAlign: "right" }, subtitle: { color: colors.muted, textAlign: "right", lineHeight: 24 },
   bubble: { padding: 16, borderRadius: 18, backgroundColor: colors.surface }, user: { backgroundColor: colors.primarySoft }, text: { color: colors.foreground, textAlign: "right", lineHeight: 25, fontSize: 16 },
   input: { minHeight: 100, textAlignVertical: "top", borderWidth: 1, borderColor: colors.border, borderRadius: 14, backgroundColor: colors.surface, padding: 14, textAlign: "right", fontSize: 16 },
-  button: { minHeight: 48, padding: 14, alignItems: "center", backgroundColor: colors.primary, borderRadius: 14 }, buttonText: { color: "white", fontWeight: "800" },
+  button: { minHeight: 48, padding: 14, alignItems: "center", backgroundColor: colors.primary, borderRadius: 14 }, buttonText: { color: colors.primaryForeground, fontWeight: "800" },
 });

@@ -1,10 +1,14 @@
+import { useTheme } from "@/hooks/use-theme";
+import type { ThemeColors } from "@/constants/theme";
 import { ExamManager } from "@/components/ExamManager";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { Page, Card, Action, Field, State, ui } from "@/components/native-ui";
+import { Page, Card, Action, Field, State, useUI } from "@/components/native-ui";
 import { trpc } from "@/lib/trpc";
 import { plannerToday } from "@shared/studyPlanner";
 export default function ExamsFlashcardsScreen() {
+ const { colors } = useTheme(); const ui = useUI();
+
   const utils = trpc.useUtils();
   const exams = trpc.exams.list.useQuery();
   const decks = trpc.flashcards.list.useQuery();

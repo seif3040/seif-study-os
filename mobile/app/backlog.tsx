@@ -1,9 +1,13 @@
+import { useTheme } from "@/hooks/use-theme";
+import type { ThemeColors } from "@/constants/theme";
 import {useState} from "react";
 import {Text,View,Pressable} from "react-native";
 import {router} from "expo-router";
-import {Page,Card,Action,State,ui} from "@/components/native-ui";
+import {Page,Card,Action,State,useUI} from "@/components/native-ui";
 import {trpc} from "@/lib/trpc";
 export default function Backlog(){
+ const { colors } = useTheme(); const ui = useUI();
+
  const q=trpc.planner.list.useQuery(),plan=trpc.studyPlan.list.useQuery(),utils=trpc.useUtils();
  const [subject,setSubject]=useState(0),[all,setAll]=useState(false);
  const complete=trpc.studyPlan.complete.useMutation({onSuccess:()=>utils.invalidate()});

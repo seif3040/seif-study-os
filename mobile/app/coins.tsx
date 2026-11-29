@@ -1,8 +1,12 @@
+import { useTheme } from "@/hooks/use-theme";
+import type { ThemeColors } from "@/constants/theme";
 import {useState} from "react";
 import {Text,View,Pressable} from "react-native";
-import {Page,Card,Field,State,ui} from "@/components/native-ui";
+import {Page,Card,Field,State,useUI} from "@/components/native-ui";
 import {trpc} from "@/lib/trpc";
 export default function Coins(){
+ const { colors } = useTheme(); const ui = useUI();
+
  const q=trpc.coins.ledger.useQuery();const [search,setSearch]=useState(""),[kind,setKind]=useState("all");
  let balance=q.data?.summary.balance??0;
  const history=[...(q.data?.entries??[])].sort((a,b)=>+new Date(b.createdAt)-+new Date(a.createdAt)||b.id-a.id).map(e=>{const row={...e,balance};balance-=e.amount;return row});

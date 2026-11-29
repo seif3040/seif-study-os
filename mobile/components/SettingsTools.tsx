@@ -1,10 +1,14 @@
+import { useTheme } from "@/hooks/use-theme";
+import type { ThemeColors } from "@/constants/theme";
 import {useState} from "react";
 import {Alert,Text} from "react-native";
 import * as FileSystem from "expo-file-system/legacy";
 import * as DocumentPicker from "expo-document-picker";
-import {Card,Action,Field,State,ui} from "@/components/native-ui";
+import {Card,Action,Field,State,useUI} from "@/components/native-ui";
 import {trpc} from "@/lib/trpc";
 export function SettingsTools(){
+ const { colors } = useTheme(); const ui = useUI();
+
  const utils=trpc.useUtils(),trash=trpc.trash.list.useQuery(),rates=trpc.economy.rates.useQuery(),catalog=trpc.rewards.list.useQuery(),daily=trpc.backup.daily.useQuery();
  const restoreTrash=trpc.trash.restore.useMutation({onSuccess:()=>utils.invalidate()}),backup=trpc.backup.export.useMutation(),saved=trpc.backup.downloadDaily.useMutation(),restore=trpc.backup.restore.useMutation();
  const [raw,setRaw]=useState(""),[preview,setPreview]=useState<{name:string;missing:number;retained:number}[]>();
@@ -34,6 +38,8 @@ export function SettingsTools(){
  </>;
 }
 function Price({label,value,min,save}:{label:string;value:number;min:number;save:(n:number)=>Promise<void>}){
+ const { colors } = useTheme(); const ui = useUI();
+
  const [text,setText]=useState(String(value)),[busy,setBusy]=useState(false);
  const valid=text!==""&&Number.isInteger(+text)&&+text>=min&&+text<=1000000&&+text!==value;
  return <Card><Text style={ui.text}>{label}</Text><Field value={text} onChangeText={setText} keyboardType="number-pad"/><Action title="حفظ" disabled={!valid||busy} onPress={()=>{setBusy(true);void save(+text).catch(e=>Alert.alert("تعذّر الحفظ",e.message)).finally(()=>setBusy(false))}}/></Card>

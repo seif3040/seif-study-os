@@ -1,9 +1,13 @@
+import { useTheme } from "@/hooks/use-theme";
+import type { ThemeColors } from "@/constants/theme";
 import {Text} from "react-native";
-import {Page,Card,Action,State,ui} from "@/components/native-ui";
+import {Page,Card,Action,State,useUI} from "@/components/native-ui";
 import {trpc} from "@/lib/trpc";
 import {plannerToday} from "@shared/studyPlanner";
 import {buildYearReviews,yearReviewDate} from "@shared/studyResources";
 export default function YearReview(){
+ const { colors } = useTheme(); const ui = useUI();
+
  const plan=trpc.studyPlan.list.useQuery(),planner=trpc.planner.list.useQuery(),utils=trpc.useUtils();
  const finish=trpc.planner.finishYearReview.useMutation({onSuccess:()=>utils.invalidate()});
  const today=plannerToday(),completed=new Set(planner.data?.completedYearReviews);

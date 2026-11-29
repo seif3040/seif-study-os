@@ -4,10 +4,13 @@ import * as FileSystem from "expo-file-system/legacy";
 import { router } from "expo-router";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { ScreenContainer } from "@/components/screen-container";
-import { colors } from "@/constants/theme";
+import { useTheme } from "@/hooks/use-theme";
+import type { ThemeColors } from "@/constants/theme";
 import { trpc } from "@/lib/trpc";
 
 export default function StudyHubScreen() {
+ const { colors } = useTheme(); const styles = buildStyles(colors);
+
   const utils = trpc.useUtils();
   const plan = trpc.studyPlan.list.useQuery();
   const habits = trpc.habits.list.useQuery();
@@ -93,14 +96,20 @@ export default function StudyHubScreen() {
   </ScrollView></ScreenContainer>;
 }
 
-function Section({ title, hint, children }: { title: string; hint: string; children: React.ReactNode }) { return <View style={styles.section}><View style={styles.sectionHead}><Text style={styles.hint}>{hint}</Text><Text style={styles.sectionTitle}>{title}</Text></View>{children}</View>; }
-function Empty({ text }: { text: string }) { return <Text style={styles.empty}>{text}</Text>; }
-function Metric({ label, value }: { label: string; value: string }) { return <View style={styles.metric}><Text style={styles.metricValue}>{value}</Text><Text style={styles.muted}>{label}</Text></View>; }
+function Section({ title, hint, children }: { title: string; hint: string; children: React.ReactNode }) {
+ const { colors } = useTheme(); const styles = buildStyles(colors);
+ return <View style={styles.section}><View style={styles.sectionHead}><Text style={styles.hint}>{hint}</Text><Text style={styles.sectionTitle}>{title}</Text></View>{children}</View>; }
+function Empty({ text }: { text: string }) {
+ const { colors } = useTheme(); const styles = buildStyles(colors);
+ return <Text style={styles.empty}>{text}</Text>; }
+function Metric({ label, value }: { label: string; value: string }) {
+ const { colors } = useTheme(); const styles = buildStyles(colors);
+ return <View style={styles.metric}><Text style={styles.metricValue}>{value}</Text><Text style={styles.muted}>{label}</Text></View>; }
 function contentText(content: unknown) {
   if (typeof content === "string") return content;
   if (Array.isArray(content)) return content.map(part => typeof part === "string" ? part : typeof part === "object" && part && "text" in part ? String((part as { text?: unknown }).text ?? "") : "").join("\n").trim();
   return "تعذر عرض النتيجة الآن.";
 }
 
-const styles = StyleSheet.create({ content: { padding: 20, paddingBottom: 50 }, back: { color: colors.primary, fontWeight: "800", textAlign: "right", fontSize: 16 }, title: { color: colors.foreground, fontSize: 30, fontWeight: "900", textAlign: "right", marginTop: 16 }, subtitle: { color: colors.muted, textAlign: "right", lineHeight: 22, marginTop: 6, marginBottom: 16 }, section: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: 20, padding: 15, marginBottom: 13 }, sectionHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 9 }, sectionTitle: { color: colors.foreground, fontSize: 18, fontWeight: "900", textAlign: "right" }, hint: { color: colors.primary, fontSize: 12, fontWeight: "700" }, row: { flexDirection: "row-reverse", alignItems: "center", gap: 10, borderTopColor: colors.border, borderTopWidth: 1, paddingVertical: 11 }, rowBody: { flex: 1 }, rowTitle: { color: colors.foreground, fontWeight: "800", textAlign: "right" }, muted: { color: colors.muted, fontSize: 12, textAlign: "right", marginTop: 3 }, progress: { color: colors.primary, fontWeight: "900" }, badge: { backgroundColor: colors.primarySoft, color: colors.primary, borderRadius: 9, paddingHorizontal: 8, paddingVertical: 5, fontSize: 12, fontWeight: "800" }, smallButton: { backgroundColor: colors.primarySoft, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 9 }, smallButtonText: { color: colors.primary, fontWeight: "800" }, empty: { color: colors.muted, textAlign: "right", lineHeight: 21, paddingVertical: 8 }, createRow: { flexDirection: "row-reverse", gap: 8, marginBottom: 6 }, input: { flex: 1, borderWidth: 1, borderColor: colors.border, borderRadius: 11, padding: 11, color: colors.foreground, textAlign: "right" }, aiBox: { borderTopColor: colors.border, borderTopWidth: 1, paddingTop: 12, marginTop: 4 }, primary: { backgroundColor: colors.primary, borderRadius: 10, padding: 12, alignItems: "center", marginTop: 8 }, primaryText: { color: "#fff", fontWeight: "900" }, answer: { color: colors.foreground, textAlign: "right", lineHeight: 22, marginTop: 12 }, grid: { flexDirection: "row", flexWrap: "wrap", gap: 8 }, metric: { flex: 1, minWidth: "45%", backgroundColor: colors.background, borderRadius: 12, padding: 11 }, metricValue: { color: colors.primary, fontWeight: "900", fontSize: 20, textAlign: "right" }, mutedRight: { color: colors.muted, textAlign: "right", marginTop: 12, fontSize: 12 },
+const buildStyles = (colors: ThemeColors) => StyleSheet.create({ content: { padding: 20, paddingBottom: 50 }, back: { color: colors.primary, fontWeight: "800", textAlign: "right", fontSize: 16 }, title: { color: colors.foreground, fontSize: 30, fontWeight: "900", textAlign: "right", marginTop: 16 }, subtitle: { color: colors.muted, textAlign: "right", lineHeight: 22, marginTop: 6, marginBottom: 16 }, section: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: 20, padding: 15, marginBottom: 13 }, sectionHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 9 }, sectionTitle: { color: colors.foreground, fontSize: 18, fontWeight: "900", textAlign: "right" }, hint: { color: colors.primary, fontSize: 12, fontWeight: "700" }, row: { flexDirection: "row-reverse", alignItems: "center", gap: 10, borderTopColor: colors.border, borderTopWidth: 1, paddingVertical: 11 }, rowBody: { flex: 1 }, rowTitle: { color: colors.foreground, fontWeight: "800", textAlign: "right" }, muted: { color: colors.muted, fontSize: 12, textAlign: "right", marginTop: 3 }, progress: { color: colors.primary, fontWeight: "900" }, badge: { backgroundColor: colors.primarySoft, color: colors.primary, borderRadius: 9, paddingHorizontal: 8, paddingVertical: 5, fontSize: 12, fontWeight: "800" }, smallButton: { backgroundColor: colors.primarySoft, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 9 }, smallButtonText: { color: colors.primary, fontWeight: "800" }, empty: { color: colors.muted, textAlign: "right", lineHeight: 21, paddingVertical: 8 }, createRow: { flexDirection: "row-reverse", gap: 8, marginBottom: 6 }, input: { flex: 1, borderWidth: 1, borderColor: colors.border, borderRadius: 11, padding: 11, color: colors.foreground, textAlign: "right" }, aiBox: { borderTopColor: colors.border, borderTopWidth: 1, paddingTop: 12, marginTop: 4 }, primary: { backgroundColor: colors.primary, borderRadius: 10, padding: 12, alignItems: "center", marginTop: 8 }, primaryText: { color: colors.primaryForeground, fontWeight: "900" }, answer: { color: colors.foreground, textAlign: "right", lineHeight: 22, marginTop: 12 }, grid: { flexDirection: "row", flexWrap: "wrap", gap: 8 }, metric: { flex: 1, minWidth: "45%", backgroundColor: colors.background, borderRadius: 12, padding: 11 }, metricValue: { color: colors.primary, fontWeight: "900", fontSize: 20, textAlign: "right" }, mutedRight: { color: colors.muted, textAlign: "right", marginTop: 12, fontSize: 12 },
 });

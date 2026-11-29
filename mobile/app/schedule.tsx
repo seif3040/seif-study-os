@@ -1,11 +1,15 @@
+import { useTheme } from "@/hooks/use-theme";
+import type { ThemeColors } from "@/constants/theme";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
 import * as Crypto from "expo-crypto";
-import { Page, Card, Action, Field, State, ui } from "@/components/native-ui";
+import { Page, Card, Action, Field, State, useUI } from "@/components/native-ui";
 import { trpc } from "@/lib/trpc";
 import { plannerDays, plannerToday, plannerWeekday, shiftPlannerDay, slotOccurs } from "@shared/studyPlanner";
 export default function Schedule() {
+ const { colors } = useTheme(); const ui = useUI();
+
   const utils = trpc.useUtils();
   const planner = trpc.planner.list.useQuery();
   const plan = trpc.studyPlan.list.useQuery();

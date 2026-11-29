@@ -1,3 +1,5 @@
+import { useFonts, IBMPlexSansArabic_400Regular, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold } from "@expo-google-fonts/ibm-plex-sans-arabic";
+import { ThemeProvider, useTheme } from "@/hooks/use-theme";
 import { QuranProvider } from "@/components/QuranPlayer";
 import "react-native-gesture-handler";
 import { NativeAppUpdates } from "@/components/NativeAppUpdates";
@@ -23,14 +25,17 @@ export default function RootLayout() {
     queryCache: new QueryCache({ onError: report }), mutationCache: new MutationCache({ onError: report }),
     defaultOptions: { queries: { retry: 1, staleTime: 30000 }, mutations: { retry: false } },
   }));
-  return <SafeAreaProvider><trpc.Provider client={trpcClient} queryClient={queryClient}>
-    <QueryClientProvider client={queryClient}><MobileAuthProvider><NativeAppUpdates><QuranProvider><StatusBar style="dark" /><AuthenticatedStack /></QuranProvider></NativeAppUpdates></MobileAuthProvider></QueryClientProvider>
-  </trpc.Provider></SafeAreaProvider>;
+  return <SafeAreaProvider><ThemeProvider><trpc.Provider client={trpcClient} queryClient={queryClient}>
+    <QueryClientProvider client={queryClient}><MobileAuthProvider><NativeAppUpdates><QuranProvider><ThemeStatusBar /><AuthenticatedStack /></QuranProvider></NativeAppUpdates></MobileAuthProvider></QueryClientProvider>
+  </trpc.Provider></ThemeProvider></SafeAreaProvider>;
 }
+function ThemeStatusBar() { const {dark}=useTheme(); return <StatusBar style={dark ? "light" : "dark"} />; }
 function AuthenticatedStack() {
+  const {colors,ready}=useTheme();
+  const [fontsLoaded,fontError]=useFonts({IBMPlexSansArabic_400Regular,IBMPlexSansArabic_600SemiBold,IBMPlexSansArabic_700Bold});
   const { authenticated, loading } = useMobileAuth();
-  if (loading) return <View style={{ flex: 1, justifyContent: "center" }}><ActivityIndicator /></View>;
-  return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: "#f5f6fa" } }}>
+  if (loading || !ready || (!fontsLoaded && !fontError)) return <View style={{ flex: 1, justifyContent: "center" }}><ActivityIndicator /></View>;
+  return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
     <Stack.Screen name="index" />
     <Stack.Protected guard={!authenticated}><Stack.Screen name="login" /></Stack.Protected>
     <Stack.Protected guard={authenticated}>

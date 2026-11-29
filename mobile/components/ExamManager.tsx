@@ -1,12 +1,16 @@
+import { useTheme } from "@/hooks/use-theme";
+import type { ThemeColors } from "@/constants/theme";
 import {useState} from "react";
 import {Alert,Text,View,Pressable} from "react-native";
 import * as DocumentPicker from "expo-document-picker";
 import * as FileSystem from "expo-file-system/legacy";
-import {Card,Action,Field,State,ui} from "@/components/native-ui";
+import {Card,Action,Field,State,useUI} from "@/components/native-ui";
 import {trpc} from "@/lib/trpc";
 import {plannerToday} from "@shared/studyPlanner";
 import {cairoPlannerTime} from "@shared/examSchedule";
 export function ExamManager(){
+ const { colors } = useTheme(); const ui = useUI();
+
  const q=trpc.exams.list.useQuery(),plan=trpc.studyPlan.list.useQuery(),utils=trpc.useUtils();
  const [editing,setEditing]=useState<number>(),[title,setTitle]=useState(""),[day,setDay]=useState(""),[time,setTime]=useState("16:00"),[subjectId,setSubject]=useState<number>(),[lessonIds,setLessons]=useState<number[]>([]),[archived,setArchived]=useState(false);
  const [attemptId,setAttempt]=useState<number>(),[total,setTotal]=useState(""),[correct,setCorrect]=useState(""),[takenOn,setTaken]=useState(plannerToday()),[difficulty,setDifficulty]=useState<"easy"|"medium"|"hard">("medium"),[topics,setTopics]=useState("");

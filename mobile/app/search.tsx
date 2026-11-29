@@ -1,9 +1,13 @@
+import { useTheme } from "@/hooks/use-theme";
+import type { ThemeColors } from "@/constants/theme";
 import {useEffect,useState} from "react";
 import {Text} from "react-native";
 import {router} from "expo-router";
-import {Page,Card,Action,Field,State,ui} from "@/components/native-ui";
+import {Page,Card,Action,Field,State,useUI} from "@/components/native-ui";
 import {trpc} from "@/lib/trpc";
 export default function Search(){
+ const { colors } = useTheme(); const ui = useUI();
+
  const [text,setText]=useState(""),[query,setQuery]=useState("");
  useEffect(()=>{const id=setTimeout(()=>setQuery(text.trim()),250);return()=>clearTimeout(id)},[text]);
  const q=trpc.workspaceSearch.useQuery({query},{enabled:query.length>=2});

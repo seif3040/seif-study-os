@@ -4,11 +4,14 @@ import {useEvent} from "expo";
 import {Pressable,Text,View} from "react-native";
 import catalog from "@/assets/quran-catalog.json";
 import {useMobileAuth} from "@/hooks/use-mobile-auth";
-import {colors} from "@/constants/theme";
+import { useTheme } from "@/hooks/use-theme";
+import type { ThemeColors } from "@/constants/theme";
 type Controls={active:number,reader:number,shuffle:boolean,playing:boolean,error:string,play:(id:number)=>void,selectReader:(index:number)=>void,toggle:()=>void,next:()=>void,previous:()=>void,toggleShuffle:()=>void};
 const Context=createContext<Controls|null>(null);
 export function useQuran(){const c=useContext(Context);if(!c)throw Error("Missing Quran provider");return c;}
 export function QuranProvider({children}:PropsWithChildren){
+ const { colors } = useTheme();
+
  const [active,setActive]=useState(0),[reader,setReader]=useState(0),[shuffle,setShuffle]=useState(false),[error,setError]=useState("");
  const player=useVideoPlayer(null);
  const {authenticated}=useMobileAuth();

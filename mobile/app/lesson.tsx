@@ -1,9 +1,13 @@
+import { useTheme } from "@/hooks/use-theme";
+import type { ThemeColors } from "@/constants/theme";
 import {Text} from "react-native";
 import {useLocalSearchParams,router} from "expo-router";
-import {Page,Card,Action,Field,State,ui} from "@/components/native-ui";
+import {Page,Card,Action,Field,State,useUI} from "@/components/native-ui";
 import {trpc} from "@/lib/trpc";
 import {useEffect,useState} from "react";
 export default function Lesson(){
+ const { colors } = useTheme(); const ui = useUI();
+
  const {id}=useLocalSearchParams<{id:string}>(),plan=trpc.studyPlan.list.useQuery(),planner=trpc.planner.list.useQuery(),exams=trpc.exams.list.useQuery(),utils=trpc.useUtils();
  const row=plan.data?.rows.find(r=>r.lesson?.id===Number(id));
  const [title,setTitle]=useState(""),[description,setDescription]=useState(""),[notes,setNotes]=useState(""),[minutes,setMinutes]=useState("45");

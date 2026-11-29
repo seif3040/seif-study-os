@@ -3,7 +3,8 @@ import { ActivityIndicator, Alert, AppState, Modal, NativeModules, Pressable, Sc
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as FileSystem from "expo-file-system/legacy";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { colors } from "@/constants/theme";
+import { useTheme } from "@/hooks/use-theme";
+import type { ThemeColors } from "@/constants/theme";
 import { UPDATE_FEED, isNewerVersion, parseUpdateFeed, type UpdateFeed } from "@/lib/update-feed";
 type Bridge = { getVersion(): Promise<{ version: string; versionCode: number }>; canInstall(): Promise<boolean>; openInstallPermission(): Promise<boolean>; verifyApk(uri: string, hash: string, code: number): Promise<boolean>; install(uri: string, hash: string, code: number): Promise<boolean> };
 const native = NativeModules.SeifNativeUpdates as Bridge | undefined;
@@ -13,6 +14,8 @@ type Stage = "available" | "downloading" | "verifying" | "ready" | "permission" 
 function destination(code: number) { if (!FileSystem.cacheDirectory) throw new Error("مساحة التنزيل غير متاحة."); return FileSystem.cacheDirectory + "updates/seif-study-" + code + ".apk"; }
 function errorText(error: unknown) { return error instanceof Error ? error.message : "تعذّر إكمال التحديث. جرّب تاني."; }
 export function NativeAppUpdates({ children }: PropsWithChildren) {
+ const { colors } = useTheme(); const s = buildStyles(colors);
+
  const [version, setVersion] = useState("");
  const [feed, setFeed] = useState<UpdateFeed | null>(null);
  const [visible, setVisible] = useState(false);
@@ -135,4 +138,4 @@ export function NativeAppUpdates({ children }: PropsWithChildren) {
  </Updates.Provider>;
 }
 export function useNativeAppUpdates() { return useContext(Updates); }
-const s = StyleSheet.create({ screen: { flex: 1, backgroundColor: colors.background }, content: { padding: 24, gap: 20, flexGrow: 1, justifyContent: "center" }, title: { fontSize: 28, fontWeight: "900", color: colors.foreground, textAlign: "right" }, text: { fontSize: 17, lineHeight: 27, color: colors.foreground, textAlign: "right" }, note: { fontSize: 15, lineHeight: 24, color: colors.muted, textAlign: "right" }, percent: { fontSize: 38, color: colors.primary, fontWeight: "900", textAlign: "center" }, track: { height: 12, borderRadius: 8, backgroundColor: colors.border, overflow: "hidden" }, fill: { height: 12, backgroundColor: colors.primary }, button: { padding: 16, borderRadius: 14, backgroundColor: colors.primary, alignItems: "center" }, white: { color: "white", fontSize: 17, fontWeight: "800" }, link: { padding: 12, color: colors.primary, textAlign: "center", fontWeight: "800", fontSize: 16 }, error: { color: colors.error, textAlign: "right", lineHeight: 24 } });
+const buildStyles = (colors: ThemeColors) => StyleSheet.create({ screen: { flex: 1, backgroundColor: colors.background }, content: { padding: 24, gap: 20, flexGrow: 1, justifyContent: "center" }, title: { fontSize: 28, fontWeight: "900", color: colors.foreground, textAlign: "right" }, text: { fontSize: 17, lineHeight: 27, color: colors.foreground, textAlign: "right" }, note: { fontSize: 15, lineHeight: 24, color: colors.muted, textAlign: "right" }, percent: { fontSize: 38, color: colors.primary, fontWeight: "900", textAlign: "center" }, track: { height: 12, borderRadius: 8, backgroundColor: colors.border, overflow: "hidden" }, fill: { height: 12, backgroundColor: colors.primary }, button: { padding: 16, borderRadius: 14, backgroundColor: colors.primary, alignItems: "center" }, white: { color: colors.primaryForeground, fontSize: 17, fontWeight: "800" }, link: { padding: 12, color: colors.primary, textAlign: "center", fontWeight: "800", fontSize: 16 }, error: { color: colors.error, textAlign: "right", lineHeight: 24 } });

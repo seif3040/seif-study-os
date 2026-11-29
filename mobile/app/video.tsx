@@ -6,9 +6,12 @@ import * as DocumentPicker from "expo-document-picker";
 import { WebView } from "react-native-webview";
 import { router, useLocalSearchParams } from "expo-router";
 import { ScreenContainer } from "@/components/screen-container";
-import { colors } from "@/constants/theme";
+import { useTheme } from "@/hooks/use-theme";
+import type { ThemeColors } from "@/constants/theme";
 import { trpc } from "@/lib/trpc";
 export default function VideoScreen() {
+ const { colors } = useTheme(); const s = buildStyles(colors);
+
   const params = useLocalSearchParams<{ url?: string }>();
   const [url, setUrl] = useState(params.url ?? "");
   const [title, setTitle] = useState("");
@@ -68,4 +71,4 @@ export default function VideoScreen() {
     </>}
   </ScrollView></ScreenContainer>;
 }
-const s = StyleSheet.create({ content: { padding: 20, gap: 14, paddingBottom: 40 }, back: { textAlign: "right", color: colors.primary, fontWeight: "800", paddingVertical: 6 }, title: { fontSize: 29, fontWeight: "900", color: colors.foreground, textAlign: "right" }, input: { backgroundColor: colors.surface, padding: 14, borderWidth: 1, borderColor: colors.border, borderRadius: 12, textAlign: "right", fontSize: 16, color: colors.foreground }, button: { minHeight: 48, backgroundColor: colors.primary, borderRadius: 12, padding: 14, alignItems: "center" }, white: { color: "white", fontWeight: "800" }, secondary: { borderRadius: 12, backgroundColor: colors.primarySoft, padding: 12, alignItems: "center" }, player: { width: "100%", height: 230, backgroundColor: "black" }, web: { height: 440, borderRadius: 12, overflow: "hidden" }, hint: { color: colors.muted, textAlign: "right", lineHeight: 23 } });
+const buildStyles = (colors: ThemeColors) => StyleSheet.create({ content: { padding: 20, gap: 14, paddingBottom: 40 }, back: { textAlign: "right", color: colors.primary, fontWeight: "800", paddingVertical: 6 }, title: { fontSize: 29, fontWeight: "900", color: colors.foreground, textAlign: "right" }, input: { backgroundColor: colors.surface, padding: 14, borderWidth: 1, borderColor: colors.border, borderRadius: 12, textAlign: "right", fontSize: 16, color: colors.foreground }, button: { minHeight: 48, backgroundColor: colors.primary, borderRadius: 12, padding: 14, alignItems: "center" }, white: { color: colors.primaryForeground, fontWeight: "800" }, secondary: { borderRadius: 12, backgroundColor: colors.primarySoft, padding: 12, alignItems: "center" }, player: { width: "100%", height: 230, backgroundColor: "black" }, web: { height: 440, borderRadius: 12, overflow: "hidden" }, hint: { color: colors.muted, textAlign: "right", lineHeight: 23 } });

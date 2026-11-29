@@ -1,10 +1,14 @@
+import { useTheme } from "@/hooks/use-theme";
+import type { ThemeColors } from "@/constants/theme";
 import {useState} from "react";
 import {Text,View,Pressable} from "react-native";
-import {Page,Card,Action,Field,ui} from "@/components/native-ui";
+import {Page,Card,Action,Field,useUI} from "@/components/native-ui";
 import {useQuran} from "@/components/QuranPlayer";
 import catalog from "@/assets/quran-catalog.json";
 const normalize=(s:string)=>s.trim().replace(/[أإآٱ]/g,"ا").replace(/[\u064B-\u065F]/g,"");
 export default function Quran(){
+ const { colors } = useTheme(); const ui = useUI();
+
  const q=useQuran(),[search,setSearch]=useState("");
  return <Page title="القرآن الكريم"><Text style={ui.muted}>اختار السورة والقارئ واسمع التلاوة.</Text>
  <Card><Text style={ui.heading}>{q.active?"سورة "+catalog.surahs[q.active-1].name:"اختار سورة للتشغيل"}</Text>

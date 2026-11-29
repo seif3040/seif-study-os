@@ -1,6 +1,11 @@
 name: Native Android
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish only after page parity review is complete
+        type: boolean
+        default: false
   push:
     branches: [native-android]
     paths: ['mobile/**', '.github/workflows/native-android.yml']
@@ -115,6 +120,7 @@ jobs:
           path: native-smoke/
           retention-days: 14
       - name: Publish native candidate
+        if: github.event_name == 'workflow_dispatch' && inputs.publish
         run: |
           if ! gh release view native-android-preview --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release create native-android-preview --prerelease --title "Seif Study Native Android" --notes "Independent React Native app. Native login, study tools and shared account data. Device verification in progress." --target "$GITHUB_SHA"

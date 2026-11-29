@@ -4,7 +4,8 @@ import * as Notifications from "expo-notifications";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { AppState, Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { ScreenContainer } from "@/components/screen-container";
-import { colors } from "@/constants/theme";
+import { useTheme } from "@/hooks/use-theme";
+import type { ThemeColors } from "@/constants/theme";
 import { trpc } from "@/lib/trpc";
 import { remainingSeconds, restTarget } from "@/lib/focus-time";
 type Timer = { phase: "idle" | "focus" | "break"; sessionId: number | null; target: number | null; left: number; notification?: string };
@@ -12,6 +13,8 @@ const idle: Timer = { phase: "idle", sessionId: null, target: null, left: 2700 }
 const key = "seif-native-focus-v2";
 const clock = (seconds: number) => Math.floor(seconds / 60).toString().padStart(2, "0") + ":" + (seconds % 60).toString().padStart(2, "0");
 export default function FocusScreen() {
+ const { colors } = useTheme(); const s = buildStyles(colors);
+
   const [timer, setTimer] = useState<Timer>(idle);
   const [hydrated, setHydrated] = useState(false);
   const [now, setNow] = useState(Date.now());
@@ -99,4 +102,4 @@ export default function FocusScreen() {
     {timer.phase === "focus" && <Text style={s.subtitle}>الجلسة بتتسجّل على نفس حساب الويب عند اكتمالها.</Text>}
   </ScreenContainer>;
 }
-const s = StyleSheet.create({ content: { padding: 20, justifyContent: "center", gap: 18 }, title: { color: colors.foreground, textAlign: "center", fontWeight: "900", fontSize: 30 }, subtitle: { color: colors.muted, textAlign: "center", lineHeight: 23 }, timer: { padding: 28, backgroundColor: colors.surface, borderRadius: 28, alignItems: "center", gap: 12 }, phase: { color: colors.primary, fontSize: 18, fontWeight: "800" }, time: { color: colors.foreground, fontSize: 60, fontWeight: "900", fontVariant: ["tabular-nums"] }, button: { backgroundColor: colors.primary, padding: 16, borderRadius: 14, alignItems: "center", minHeight: 50 }, buttonText: { color: "white", fontWeight: "800", fontSize: 17 } });
+const buildStyles = (colors: ThemeColors) => StyleSheet.create({ content: { padding: 20, justifyContent: "center", gap: 18 }, title: { color: colors.foreground, textAlign: "center", fontWeight: "900", fontSize: 30 }, subtitle: { color: colors.muted, textAlign: "center", lineHeight: 23 }, timer: { padding: 28, backgroundColor: colors.surface, borderRadius: 28, alignItems: "center", gap: 12 }, phase: { color: colors.primary, fontSize: 18, fontWeight: "800" }, time: { color: colors.foreground, fontSize: 60, fontWeight: "900", fontVariant: ["tabular-nums"] }, button: { backgroundColor: colors.primary, padding: 16, borderRadius: 14, alignItems: "center", minHeight: 50 }, buttonText: { color: colors.primaryForeground, fontWeight: "800", fontSize: 17 } });

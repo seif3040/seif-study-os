@@ -1,10 +1,14 @@
+import { useTheme } from "@/hooks/use-theme";
+import type { ThemeColors } from "@/constants/theme";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useLocalSearchParams, router } from "expo-router";
 import * as Crypto from "expo-crypto";
-import { Page, Card, Action, Field, State, ui } from "@/components/native-ui";
+import { Page, Card, Action, Field, State, useUI } from "@/components/native-ui";
 import { trpc } from "@/lib/trpc";
 export default function Resources() {
+ const { colors } = useTheme(); const ui = useUI();
+
   const params = useLocalSearchParams<{ tab?: string }>();
   const [tab, setTab] = useState(params.tab ?? "books");
   const planner = trpc.planner.list.useQuery();

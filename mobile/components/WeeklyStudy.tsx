@@ -1,10 +1,14 @@
+import { useTheme } from "@/hooks/use-theme";
+import type { ThemeColors } from "@/constants/theme";
 import {useState} from "react";
 import {Text,View,Pressable} from "react-native";
 import {router} from "expo-router";
-import {Card,Action,Field,State,ui} from "@/components/native-ui";
+import {Card,Action,Field,State,useUI} from "@/components/native-ui";
 import {trpc} from "@/lib/trpc";
 import {plannerToday} from "@shared/studyPlanner";
 export function WeeklyStudy(){
+ const { colors } = useTheme(); const ui = useUI();
+
  const q=trpc.dashboard.weeklyStudy.useQuery({day:plannerToday()}),utils=trpc.useUtils();
  const save=trpc.dashboard.saveWeeklyStudy.useMutation({onSuccess:()=>utils.invalidate()});
  const [target,setTarget]=useState("1");

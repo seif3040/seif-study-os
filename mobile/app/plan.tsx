@@ -1,9 +1,13 @@
+import { useTheme } from "@/hooks/use-theme";
+import type { ThemeColors } from "@/constants/theme";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
-import { Page, Card, Action, Field, State, ui } from "@/components/native-ui";
+import { Page, Card, Action, Field, State, useUI } from "@/components/native-ui";
 import { trpc } from "@/lib/trpc";
 export default function PlanScreen() {
+ const { colors } = useTheme(); const ui = useUI();
+
   const utils = trpc.useUtils();
   const plan = trpc.studyPlan.list.useQuery();
   const [subjectId, setSubjectId] = useState<number>();

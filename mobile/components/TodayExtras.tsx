@@ -1,11 +1,15 @@
+import { useTheme } from "@/hooks/use-theme";
+import type { ThemeColors } from "@/constants/theme";
 import { WeeklyStudy } from "@/components/WeeklyStudy";
 import {useState} from "react";
 import {Text} from "react-native";
 import {router} from "expo-router";
-import {Card,Action,Field,ui} from "@/components/native-ui";
+import {Card,Action,Field,useUI} from "@/components/native-ui";
 import {trpc} from "@/lib/trpc";
 import {plannerToday} from "@shared/studyPlanner";
 export function TodayExtras(){
+ const { colors } = useTheme(); const ui = useUI();
+
  const day=plannerToday(),utils=trpc.useUtils(),summary=trpc.dashboard.summary.useQuery(),reviews=trpc.studyPlan.examReviews.useQuery(),verse=trpc.dashboard.dailyQuran.useQuery({day},{staleTime:Infinity}),tasks=trpc.tasks.list.useQuery(),planner=trpc.planner.list.useQuery();
  const [bed,setBed]=useState("23:00"),[wake,setWake]=useState("07:00");
  const complete=trpc.tasks.complete.useMutation({onSuccess:()=>utils.invalidate()}),reopen=trpc.tasks.reopen.useMutation({onSuccess:()=>utils.invalidate()}),review=trpc.studyPlan.review.useMutation({onSuccess:()=>utils.invalidate()}),sleep=trpc.planner.logSleep.useMutation({onSuccess:()=>utils.invalidate()});

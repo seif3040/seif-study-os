@@ -1,10 +1,14 @@
+import { useTheme } from "@/hooks/use-theme";
+import type { ThemeColors } from "@/constants/theme";
 import {useState} from "react";
 import {Alert,Text,View,Pressable} from "react-native";
 import {router} from "expo-router";
-import {Page,Card,Action,Field,State,ui} from "@/components/native-ui";
+import {Page,Card,Action,Field,State,useUI} from "@/components/native-ui";
 import {trpc} from "@/lib/trpc";
 import type {LessonDelivery,LessonSourceRole} from "@shared/lessonSources";
 export default function Sources(){
+ const { colors } = useTheme(); const ui = useUI();
+
  const q=trpc.lessonSources.list.useQuery(),utils=trpc.useUtils();
  const [editing,setEditing]=useState<number>(),[subject,setSubject]=useState(""),[teacherName,setTeacher]=useState(""),[platform,setPlatform]=useState(""),[url,setUrl]=useState(""),[location,setLocation]=useState(""),[weeklyPlan,setWeekly]=useState(""),[notes,setNotes]=useState("");
  const [delivery,setDelivery]=useState<LessonDelivery>("online"),[role,setRole]=useState<LessonSourceRole>("primary");
