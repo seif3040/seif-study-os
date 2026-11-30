@@ -3,7 +3,7 @@ ROOT=os.path.join(os.environ["GITHUB_WORKSPACE"],"native-auth-qa")
 os.makedirs(ROOT,exist_ok=True)
 PACKAGE="com.seifstudy.os"
 def adb(*args):
- r=subprocess.run(["adb",*args],stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+ r=subprocess.run(["adb",*args],stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=25)
  if r.returncode: raise RuntimeError("Android command failed")
  return r.stdout
 def nodes():
@@ -17,7 +17,7 @@ def find(label):
  matches=[n for n in nodes() if n.attrib.get("text")==label or n.attrib.get("content-desc")==label or n.attrib.get("resource-id","").endswith(label)]
  return sorted([n for n in matches if bounds(n)[2]>bounds(n)[0] and bounds(n)[3]>bounds(n)[1]],key=lambda n:bounds(n)[1],reverse=True)
 def tap(label,scroll=False):
- for i in range(9 if scroll else 1):
+ for i in range(40 if scroll else 1):
   found=find(label)
   if found:
    x1,y1,x2,y2=bounds(found[0]);adb("shell","input","tap",str((x1+x2)//2),str((y1+y2)//2));time.sleep(.6);return
@@ -31,6 +31,12 @@ def wait_label(label,seconds=40):
   except Exception:pass
   time.sleep(1)
  raise RuntimeError("Screen did not become ready: "+label)
+def wait_checked(label,seconds=20):
+ end=time.time()+seconds
+ while time.time()<end:
+  if any(n.attrib.get("checked")=="true" for n in find(label)):return
+  time.sleep(.5)
+ raise RuntimeError("Theme selection did not apply: "+label)
 def shot(name):
  adb("shell","screencap","-p","/sdcard/qa.png");adb("pull","/sdcard/qa.png",os.path.join(ROOT,name+".png"))
 def failure_snapshot(kind,value,tb):
@@ -68,17 +74,16 @@ if any(n.attrib.get("class")=="android.webkit.WebView" for n in nodes()):raise R
 tap("الإعدادات")
 wait_label("الإعدادات")
 for name,label in [("violet","لون اللافندر"),("mint","نعناع"),("peach","غروب"),("midnight","ليل نيون"),("graphite","جرافيت")]:
- tap(label,scroll=True);shot("theme-"+name)
+ tap(label,scroll=True);wait_checked(label);shot("theme-"+name)
 # Reopen to verify the last theme is restored without logging in again.
 adb("shell","am","force-stop",PACKAGE)
 adb("shell","am","start","-W","-n",PACKAGE+"/.MainActivity")
 wait_label("افتح النهارده ←",45)
 shot("02-home-after-restart")
-tap("الإعدادات");tap("لون اللافندر",scroll=True)
+tap("الإعدادات");tap("لون اللافندر",scroll=True);wait_checked("لون اللافندر")
 # End this QA session explicitly.
-for _ in range(8):
- try:tap("تسجيل الخروج");break
- except RuntimeError:adb("shell","input","swipe","540","1800","540","700","450")
+tap("تسجيل الخروج",scroll=True)
+wait_label("خروج",10)
 tap("خروج")
 wait_label("login-password",40)
 json.dump({"authenticatedHome":True,"nativeHome":True,"themeSelections":5,"sessionSurvivedRestart":True,"signedOut":True},open(os.path.join(ROOT,"result.json"),"w"),indent=2)

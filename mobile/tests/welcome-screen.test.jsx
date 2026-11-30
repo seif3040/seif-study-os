@@ -1,4 +1,6 @@
 import React from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import {StyleSheet} from "react-native";
 import {render,fireEvent,waitFor,cleanup} from "@testing-library/react-native";
 import {router} from "expo-router";
 import {ThemeProvider} from "../hooks/use-theme";
@@ -18,3 +20,5 @@ afterEach(()=>{cleanup();jest.useRealTimers()});
 test("home presents daily recap, not lifetime coins, and opens today",async()=>{const s=render(<ThemeProvider><Welcome/></ThemeProvider>);await s.findByText("إنجازاتك النهارده");expect(s.queryByText("الرصيد الحالي")).toBeNull();fireEvent.press(s.getByText("افتح النهارده ←"));expect(router.push).toHaveBeenCalledWith("/(tabs)/today");fireEvent.press(s.getByRole("button",{name:"كل التحليلات"}));expect(router.push).toHaveBeenLastCalledWith("/insights");expect(s.getByText("مفيش وقت كفاية في الجدول لجلسة دلوقتي.")).toBeTruthy();expect(s.getByText("الدروس والمهام اللي تخلّصها، وتحسّن درجاتك، هيظهروا هنا.")).toBeTruthy()});
 test("Friday presents weekly recap and next-week choices",async()=>{jest.setSystemTime(new Date("2026-11-27T12:00:00Z"));const s=render(<ThemeProvider><Welcome/></ThemeProvider>);await s.findByText("ملخص إنجازات الأسبوع اللي فات");expect(s.getByText("النهارده إجازة. استمتع بيومك يا سيف!")).toBeTruthy();fireEvent.press(s.getByText("خطط للأسبوع الجاي"));expect(router.push).toHaveBeenCalledWith("/sources")});
 test("failed recap can be retried",async()=>{mockError=true;const s=render(<ThemeProvider><Welcome/></ThemeProvider>);await s.findByText("إعادة المحاولة");fireEvent.press(s.getByText("إعادة المحاولة"));expect(mockRefresh).toHaveBeenCalledTimes(1)});
+
+test("graphite hero greeting stays readable after restoring the saved dark theme",async()=>{await AsyncStorage.setItem("seif-study-theme","graphite");const s=render(<ThemeProvider><Welcome/></ThemeProvider>);await waitFor(()=>expect(StyleSheet.flatten(s.getByText("مساء الخير يا سيف").props.style).color).toBe("#ffffff"));await AsyncStorage.clear()});

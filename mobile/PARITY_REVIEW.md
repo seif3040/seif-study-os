@@ -37,3 +37,13 @@ Tests of backend read endpoints do not count as native UI tests.
 
 ## Weekly panel parity (2026-11-30)
 Replaced always-expanded achievements with accessible disclosure controls; added goal progress bars, Saturday picked-session actions, selected suggestion locking and goal dialog with explicit kind/subject/task/count selection and Save. Failed requests preserve draft selections. 21 component/domain tests passed in cloud; native typecheck passed with unchanged server-only diagnostic. Login screenshot from Android run 46284265370 visually inspected: logo, Arabic font and form fit the Pixel 6 viewport. Authenticated Android page interaction and visual comparison are still pending; do not publish as complete.
+
+## Authenticated Android evidence (2026-11-30 evening)
+Run 46496787184, artifact 15413719066, tested APK from build 46438947643:
+- Real sign-in reached the native Welcome screen; inspected 01-home-authenticated.png, including actual account data and no WebView.
+- Restart retained sign-in and graphite theme, observed in 02-home-after-restart.png.
+- The run failed at sign-out: the test did not reach the confirmation button after its bounded scroll. Do not report the complete scenario as passed.
+- Theme screenshots were captured too soon after taps; next QA explicitly waits for the radio checked state.
+- Visual comparison to the live website at 390x844 found missing recap icons, wrong analytics button treatment, dark greeting on dark palettes and reversed bottom navigation.
+- Native-only fixes add the icons and outlined action, white hero text, compact hero text metrics and RTL bottom navigation. 27 component/domain tests passed in cloud, including dark-theme greeting regression.
+- Next QA waits for the Android build of its exact commit rather than a hard-coded older APK. Full Welcome gate remains open: global header controls and preference-driven navigation are still missing.
