@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import {rememberFocus} from "@/lib/resume-focus";
+import {useFocusEffect} from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
@@ -8,7 +10,7 @@ import { useTheme } from "@/hooks/use-theme";
 import type { ThemeColors } from "@/constants/theme";
 import { trpc } from "@/lib/trpc";
 import { remainingSeconds, restTarget } from "@/lib/focus-time";
-type Timer = { phase: "idle" | "focus" | "break"; sessionId: number | null; target: number | null; left: number; notification?: string };
+type Timer = { phase: "idle" | "focus" | "break"; sessionId: number | null; target: number | null; left: number; notification?: string; plannedMinutes?: number };
 const idle: Timer = { phase: "idle", sessionId: null, target: null, left: 2700 };
 const key = "seif-native-focus-v2";
 const clock = (seconds: number) => Math.floor(seconds / 60).toString().padStart(2, "0") + ":" + (seconds % 60).toString().padStart(2, "0");
@@ -25,8 +27,9 @@ export default function FocusScreen() {
   const pause = trpc.pomodoro.setPaused.useMutation();
   const complete = trpc.pomodoro.complete.useMutation();
   const left = remainingSeconds(timer.target, timer.left, now);
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     let live = true;
+    setHydrated(false);
     AsyncStorage.getItem(key).then(raw => {
       if (!raw || !live) return;
       try { const value = JSON.parse(raw) as Timer;
@@ -36,7 +39,7 @@ export default function FocusScreen() {
     const tick = setInterval(() => setNow(Date.now()), 1000);
     const listener = AppState.addEventListener("change", () => setNow(Date.now()));
     return () => { live = false; clearInterval(tick); listener.remove(); };
-  }, []);
+  }, []));
   useEffect(() => { if (hydrated) void AsyncStorage.setItem(key, JSON.stringify(timer)); }, [timer, hydrated]);
   useEffect(() => {
     if (timer.target) void activateKeepAwakeAsync("seif-native-focus");
@@ -77,8 +80,9 @@ export default function FocusScreen() {
     if (busy || !hydrated) return; setBusy(true);
     try {
       const result = await start.mutateAsync({ plannedMinutes: 45 });
-      const notification = await notify(2700, "خلصت جلسة التركيز. خد استراحة 15 دقيقة.");
-      setTimer({ phase: "focus", sessionId: result.id, target: Date.now() + 2700000, left: 2700, notification });
+      const resumed=await rememberFocus(result);
+      const notification = resumed.target ? await notify(Math.max(1,resumed.left), "خلصت جلسة التركيز. خد استراحة 15 دقيقة.") : undefined;
+      setTimer({...resumed,notification});
       setNow(Date.now());
     } finally { setBusy(false); }
   }
@@ -96,7 +100,7 @@ export default function FocusScreen() {
     } finally { setBusy(false); }
   }
   return <ScreenContainer style={s.content}>
-    <Text style={s.title}>وقت التركيز</Text><Text style={s.subtitle}>45 دقيقة مذاكرة · 15 دقيقة استراحة</Text>
+    <Text style={s.title}>وقت التركيز</Text><Text style={s.subtitle}>{timer.plannedMinutes ?? 45} دقيقة مذاكرة · 15 دقيقة استراحة</Text>
     <View style={s.timer}><Text style={s.phase}>{timer.phase === "break" ? "استراحة مستحقة" : timer.phase === "focus" ? "جلسة مذاكرة" : "جاهز تبدأ؟"}</Text><Text testID="focus-clock" style={s.time}>{clock(left)}</Text><Text style={s.subtitle}>{timer.target ? "وقتك محفوظ حتى لو خرجت من التطبيق" : "اختار وقتك وخد خطوة"}</Text></View>
     <Pressable accessibilityRole="button" disabled={busy || !hydrated} style={s.button} onPress={() => { void (timer.phase === "idle" ? begin() : timer.phase === "break" ? (async () => { await cancelNotice(); setTimer(idle); })() : left === 0 ? finish() : toggle()).catch(() => {}); }}><Text style={s.buttonText}>{busy ? "جارٍ الحفظ…" : timer.phase === "idle" ? "ابدأ 45 دقيقة" : timer.phase === "break" ? "إنهاء الاستراحة" : left === 0 ? "حفظ الجلسة" : timer.target ? "إيقاف مؤقت" : "كمّل الجلسة"}</Text></Pressable>
     {timer.phase === "focus" && <Text style={s.subtitle}>الجلسة بتتسجّل على نفس حساب الويب عند اكتمالها.</Text>}

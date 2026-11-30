@@ -1,15 +1,12 @@
-import { Tabs } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
-import { useTheme } from "@/hooks/use-theme";
-import type { ThemeColors } from "@/constants/theme";
-
-export default function TabsLayout() {
- const { colors } = useTheme();
-
-  return <Tabs screenOptions={{ headerShown: false, tabBarActiveTintColor: colors.primary, tabBarInactiveTintColor: colors.muted, tabBarStyle: { height: 66, paddingBottom: 9, paddingTop: 7, backgroundColor: colors.surface, borderTopColor: colors.border }, tabBarLabelStyle: { fontSize: 11, fontWeight: "700" } }}>
-    <Tabs.Screen name="index" options={{ title: "الرئيسية", tabBarIcon: ({ color, size }) => <Ionicons name="home-outline" color={color} size={size} /> }} />
-    <Tabs.Screen name="tasks" options={{ title: "المهام", tabBarIcon: ({ color, size }) => <Ionicons name="checkmark-done-outline" color={color} size={size} /> }} />
-    <Tabs.Screen name="focus" options={{ title: "التركيز", tabBarIcon: ({ color, size }) => <Ionicons name="timer-outline" color={color} size={size} /> }} />
-    <Tabs.Screen name="more" options={{ title: "المزيد", tabBarIcon: ({ color, size }) => <Ionicons name="apps-outline" color={color} size={size} /> }} />
-  </Tabs>;
-}
+import {Tabs} from "expo-router";
+import {Ionicons} from "@expo/vector-icons";
+import {useSafeAreaInsets} from "react-native-safe-area-context";
+import {useTheme} from "@/hooks/use-theme";
+export default function TabsLayout(){const {colors}=useTheme(),insets=useSafeAreaInsets();return <Tabs screenOptions={{headerShown:false,tabBarHideOnKeyboard:true,tabBarActiveTintColor:colors.primary,tabBarInactiveTintColor:colors.muted,tabBarStyle:{height:58+insets.bottom,paddingBottom:Math.max(8,insets.bottom),paddingTop:6,backgroundColor:colors.surface,borderTopColor:colors.border},tabBarLabelStyle:{fontFamily:"IBMPlexSansArabic_600SemiBold",fontSize:11}}}>
+ <Tabs.Screen name="index" options={{title:"الرئيسية",tabBarIcon:({color,size})=><Ionicons name="home-outline" color={color} size={size}/>}}/>
+ <Tabs.Screen name="today" options={{title:"النهارده",tabBarIcon:({color,size})=><Ionicons name="sunny-outline" color={color} size={size}/>}}/>
+ <Tabs.Screen name="week" options={{title:"الأسبوع",tabBarIcon:({color,size})=><Ionicons name="calendar-outline" color={color} size={size}/>}}/>
+ <Tabs.Screen name="study" options={{title:"المذاكرة",tabBarIcon:({color,size})=><Ionicons name="book-outline" color={color} size={size}/>}}/>
+ <Tabs.Screen name="settings" options={{title:"الإعدادات",tabBarIcon:({color,size})=><Ionicons name="settings-outline" color={color} size={size}/>}}/>
+ <Tabs.Screen name="tasks" options={{href:null}}/><Tabs.Screen name="focus" options={{href:null}}/><Tabs.Screen name="more" options={{href:null}}/>
+ </Tabs>;}

@@ -1,0 +1,1 @@
+module.exports={preset:"jest-expo",modulePaths:["<rootDir>/node_modules"],testMatch:["<rootDir>/tests/**/*.test.jsx"],moduleNameMapper:{"^(\\.{1,2}/.*)\\.js$":"$1","^@/(.*)$":"<rootDir>/$1","^@shared/(.*)$":"<rootDir>/../shared/$1"},setupFilesAfterEnv:["<rootDir>/tests/setup.js"]};

@@ -1,0 +1,22 @@
+import React from "react";
+import {Text,TextInput,View} from "react-native";
+import {render,fireEvent,waitFor,act,cleanup} from "@testing-library/react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import {router} from "expo-router";
+import {ThemeProvider,useTheme} from "../hooks/use-theme";
+import {ThemePicker} from "../components/ThemePicker";
+import {studyThemes} from "../constants/theme";
+import Login from "../app/login";
+const mockSignIn=jest.fn();
+jest.mock("../hooks/use-mobile-auth",()=>({useMobileAuth:()=>({signIn:mockSignIn})}));
+beforeEach(async()=>{jest.clearAllMocks();await AsyncStorage.clear()});afterEach(cleanup);
+async function login(){const s=render(<ThemeProvider><Login/></ThemeProvider>);await waitFor(()=>expect(AsyncStorage.getItem).toHaveBeenCalled());return s}
+test("empty keyboard submit never sends credentials",async()=>{const s=await login();fireEvent(s.getByTestId("login-password"),"submitEditing");expect(mockSignIn).not.toHaveBeenCalled();expect(s.getByTestId("login-submit")).toBeDisabled()});
+test("repeated submit sends one pending request",async()=>{let done;mockSignIn.mockImplementation(()=>new Promise(r=>done=r));const s=await login();fireEvent.changeText(s.getByTestId("login-password"),"test-only");fireEvent(s.getByTestId("login-password"),"submitEditing");fireEvent(s.getByTestId("login-password"),"submitEditing");expect(mockSignIn).toHaveBeenCalledTimes(1);await act(async()=>done());expect(router.replace).toHaveBeenCalledWith("/(tabs)")});
+test("login error permits retry",async()=>{mockSignIn.mockRejectedValueOnce(Error("كلمة المرور غير صحيحة"));const s=await login();fireEvent.changeText(s.getByTestId("login-password"),"test-only");fireEvent.press(s.getByTestId("login-submit"));await s.findByText("كلمة المرور غير صحيحة");expect(s.getByTestId("login-submit")).not.toBeDisabled();expect(router.replace).not.toHaveBeenCalled()});
+function Probe(){const {colors,themeId,ready}=useTheme();const [draft,setDraft]=React.useState("");return <View testID="surface" style={{backgroundColor:colors.background}}><Text>{ready?themeId:"loading"}</Text><TextInput testID="draft" value={draft} onChangeText={setDraft}/><ThemePicker/></View>}
+test("themes preserve draft and persist through remount",async()=>{let s=render(<ThemeProvider><Probe/></ThemeProvider>);await s.findByText("violet");fireEvent.changeText(s.getByTestId("draft"),"note");for(const theme of studyThemes){fireEvent.press(s.getByTestId("theme-"+theme.id));expect(s.getByTestId("surface")).toHaveStyle({backgroundColor:theme.colors.background});expect(s.getByTestId("draft").props.value).toBe("note")}await waitFor(()=>expect(AsyncStorage.setItem).toHaveBeenLastCalledWith("seif-study-theme","graphite"));s.unmount();s=render(<ThemeProvider><Probe/></ThemeProvider>);await s.findByText("graphite");expect(s.getByTestId("surface")).toHaveStyle({backgroundColor:"#101716"})});
+test("invalid preference recovers",async()=>{await AsyncStorage.setItem("seif-study-theme","bad");const s=render(<ThemeProvider><Probe/></ThemeProvider>);await s.findByText("violet")});
+test("palette matches website",()=>{const css=require("fs").readFileSync(require("path").join(__dirname,"../../client/public/study-theme.css"),"utf8");for(const t of studyThemes){const b=css.split('data-study-theme="'+t.id+'"')[1].split("}")[0];expect(b).toContain("--background: "+t.colors.background);expect(b).toContain("--primary: "+t.colors.primary);expect(b).toContain("--primary-foreground: "+t.colors.primaryForeground)}});
+test("contrast is at least 4.5:1",()=>{const lum=h=>{const a=h.slice(1).match(/../g).map(v=>parseInt(v,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return a[0]*.2126+a[1]*.7152+a[2]*.0722};for(const {colors:c} of studyThemes)for(const [fg,bg] of [[c.foreground,c.surface],[c.muted,c.surface],[c.primaryForeground,c.primary]]){const a=lum(fg),b=lum(bg);expect((Math.max(a,b)+.05)/(Math.min(a,b)+.05)).toBeGreaterThanOrEqual(4.5)}});
+test("failed preference save is visible and retries",async()=>{AsyncStorage.setItem.mockRejectedValueOnce(Error("disk"));const s=render(<ThemeProvider><Probe/></ThemeProvider>);await s.findByText("violet");fireEvent.press(s.getByTestId("theme-mint"));await s.findByText("تعذّر حفظ الثيم. اختاره تاني للمحاولة.");fireEvent.press(s.getByTestId("theme-peach"));await waitFor(()=>expect(AsyncStorage.setItem).toHaveBeenLastCalledWith("seif-study-theme","peach"));expect(s.queryByText("تعذّر حفظ الثيم. اختاره تاني للمحاولة.")).toBeNull()});

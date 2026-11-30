@@ -1,51 +1,38 @@
-import { Brand } from "@/components/Brand";
-import { TodayExtras } from "@/components/TodayExtras";
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
-import { router } from "expo-router";
-import { ScreenContainer } from "@/components/screen-container";
-import { useTheme } from "@/hooks/use-theme";
-import type { ThemeColors } from "@/constants/theme";
-import { trpc } from "@/lib/trpc";
-
-export default function HomeScreen() {
- const { colors } = useTheme(); const styles = buildStyles(colors);
-
-  const summary = trpc.dashboard.summary.useQuery();
-  if (summary.isLoading) return <ScreenContainer style={styles.center}><ActivityIndicator color={colors.primary} /></ScreenContainer>;
-  if (summary.isError) return <ScreenContainer style={styles.center}><Text style={styles.subtitle}>تعذّر تحميل بياناتك.</Text><Text onPress={() => void summary.refetch()} style={styles.actionTitle}>حاول تاني</Text></ScreenContainer>;
-  const data = summary.data;
-  const metrics = data?.metrics;
-  return <ScreenContainer>
-    <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={summary.isRefetching} onRefresh={() => void summary.refetch()} />}>
-      <Brand /><Text style={[styles.eyebrow,{marginTop:20}]}>{new Date().toLocaleDateString("ar-EG",{dateStyle:"full",timeZone:"Africa/Cairo"})}</Text>
-      <Text style={styles.title}>{Number(new Intl.DateTimeFormat("en-GB",{hour:"numeric",hourCycle:"h23",timeZone:"Africa/Cairo"}).format(new Date()))<12?"صباح الخير يا سيف":"مساء الخير يا سيف"}</Text>
-      <Text style={styles.subtitle}>كل خطوة صغيرة بتقربك من هدفك.</Text>
-      <View style={styles.coinCard}><Text style={styles.coinLabel}>الرصيد الحالي</Text><Text style={styles.coins}>{data?.coins.balance ?? 0} Coins</Text><Text style={styles.coinHint}>كمّل جلسة وخد مكافأتك</Text></View>
-      <View style={styles.grid}>
-        <Metric label="وقت المذاكرة" value={`${metrics?.studyMinutes ?? 0} د`} />
-        <Metric label="الدروس المكتملة" value={`${metrics?.lessonsCompleted ?? 0}`} />
-        <Metric label="المهام المكتملة" value={`${metrics?.tasksCompleted ?? 0}`} />
-        <Metric label="Pomodoros" value={`${metrics?.pomodoros ?? 0}`} />
-      </View>
-      <Text style={styles.sectionTitle}>ابدأ بسرعة</Text><Action title="ابحث في مذاكرتك" detail="المواد والدروس والمهام والامتحانات" onPress={()=>router.push("/search")} />
-      <View style={styles.actions}>
-        <Action title="جدول الأسبوع والحضور" detail="مواعيدك وجلسات مذاكرتك" onPress={() => router.push("/schedule")} />
-        <Action title="جلسة تركيز 45 دقيقة" detail="وبعدها استراحة 15 دقيقة" onPress={() => router.push("/(tabs)/focus")} />
-        <Action title="فيديو مذاكرة" detail="سجّل وقتك وملاحظاتك" onPress={() => router.push("/video")} />
-        <Action title="كلم سيفي" detail="مساعدك بالمصري" onPress={() => router.push("/assistant")} />
-      </View>
-      <View style={{gap:14,marginTop:20}}><TodayExtras /></View>
-    </ScrollView>
-  </ScreenContainer>;
+import {LinearGradient} from "expo-linear-gradient";
+import {heroGradients} from "@/constants/hero";
+import {useEffect,useState} from "react";
+import {AppState,Pressable,RefreshControl,ScrollView,Text,View} from "react-native";
+import {Ionicons} from "@expo/vector-icons";
+import {router} from "expo-router";
+import {ScreenContainer} from "@/components/screen-container";
+import {Card,Action,State,useUI} from "@/components/native-ui";
+import {useTheme} from "@/hooks/use-theme";
+import {trpc} from "@/lib/trpc";
+import {welcomeRecap,arabicNumber as number,durationLabel} from "@/lib/welcome";
+import {WeeklyStudy} from "@/components/WeeklyStudy";
+import {WelcomeStudyStart} from "@/components/WelcomeStudyStart";
+import {videoSubjectNames} from "@shared/lessonSources";
+const date=new Intl.DateTimeFormat("ar-EG",{timeZone:"Africa/Cairo",dateStyle:"full"});
+const short=new Intl.DateTimeFormat("ar-EG",{timeZone:"UTC",weekday:"long",day:"numeric",month:"short"});
+const label=(day:string)=>short.format(new Date(day+"T12:00:00Z"));
+export default function WelcomeScreen(){
+ const {colors,themeId}=useTheme(),ui=useUI(),utils=trpc.useUtils();
+ const [now,setNow]=useState(()=>new Date());
+ useEffect(()=>{const refresh=()=>setNow(new Date());const timer=setInterval(refresh,60000);const listener=AppState.addEventListener("change",s=>{if(s==="active")refresh()});return()=>{clearInterval(timer);listener.remove()}},[]);
+ const initial=welcomeRecap(now),query=trpc.dashboard.welcome.useQuery({day:initial.today}),open=trpc.video.open.useQuery();
+ const d=welcomeRecap(now,query.data),latest=open.data?.[0],morning=Number(new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Cairo",hour:"numeric",hourCycle:"h23"}).format(now))<12;
+ const seconds=Math.floor(latest?(latest.sourceMode==="external"?latest.activeSeconds:latest.lastPlaybackPosition??0):0),clock=[Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(n=>String(n).padStart(2,"0")).join(":");
+ return <ScreenContainer><View style={{flexDirection:"row-reverse",alignItems:"center",justifyContent:"space-between",paddingHorizontal:16,borderBottomWidth:1,borderColor:colors.border,minHeight:56}}>
+ <Pressable accessibilityRole="button" accessibilityLabel="افتح القائمة" onPress={()=>router.push("/(tabs)/more")} style={{padding:12}}><Ionicons name="menu" size={24} color={colors.foreground}/></Pressable><Text style={ui.heading}>الرئيسية</Text><Pressable accessibilityRole="button" accessibilityLabel="ابحث" onPress={()=>router.push("/search")} style={{padding:12}}><Ionicons name="search" size={23} color={colors.foreground}/></Pressable></View>
+ <ScrollView contentContainerStyle={[ui.page,{padding:16,gap:20}]} refreshControl={<RefreshControl tintColor={colors.primary} refreshing={query.isRefetching} onRefresh={()=>void utils.invalidate()}/>}>
+ <LinearGradient colors={heroGradients[themeId]} start={{x:1,y:0}} end={{x:0,y:1}} style={{borderRadius:32,padding:24,gap:16}}><Text style={[ui.muted,{color:"#ffffff"}]}>{date.format(now)}</Text><View style={{flexDirection:"row-reverse",gap:10,alignItems:"center"}}><Ionicons name={morning?"sunny-outline":"moon-outline"} size={30} color="#ffffff"/><Text style={[ui.title,{color:colors.primaryForeground,flex:1}]}>{morning?"صباح الخير يا سيف":"مساء الخير يا سيف"}</Text></View>
+ {d.friday&&<Text style={[ui.text,{color:colors.primaryForeground}]}>النهارده إجازة. استمتع بيومك يا سيف!</Text>}<Pressable accessibilityRole="button" onPress={()=>router.push("/(tabs)/today")} style={{backgroundColor:colors.surface,borderRadius:14,padding:12,alignSelf:"flex-end"}}><Text style={ui.link}>افتح النهارده ←</Text></Pressable></LinearGradient>
+ <Card><Text style={ui.heading}>{d.friday?"ملخص إنجازات الأسبوع اللي فات":"إنجازاتك النهارده"}</Text>{d.friday&&<Text style={ui.muted}>{label(d.start)} – {label(d.end)}</Text>}<State loading={query.isPending} error={query.error} retry={()=>void query.refetch()}/>
+ {query.isSuccess&&<><View style={{flexDirection:"row-reverse",flexWrap:"wrap",gap:8}}>{[["وقت المذاكرة",durationLabel(d.totals.minutes)],["دروس مكتملة",number.format(d.totals.lessons)],["مهام مكتملة",number.format(d.totals.tasks)],["جلسات بومودورو",number.format(d.totals.sessions)]].map(([title,value])=><View key={title} style={{flexBasis:"47%",flexGrow:1,backgroundColor:colors.primarySoft,padding:12,borderRadius:12,borderWidth:1,borderColor:colors.border}}><Text style={ui.muted}>{title}</Text><Text style={ui.heading}>{value}</Text></View>)}</View>
+ {d.friday&&d.days.map(day=><View key={day.day} style={{gap:6,paddingVertical:10}}><Text style={ui.text}>{label(day.day)}</Text><View accessibilityRole="progressbar" accessibilityValue={{min:0,max:d.max,now:day.minutes}} style={{height:7,borderRadius:4,backgroundColor:colors.border,overflow:"hidden"}}><View style={{alignSelf:"flex-end",height:7,width:(day.minutes/d.max*100+"%") as `${number}%`,backgroundColor:colors.primary}}/></View><Text style={ui.muted}>{durationLabel(day.minutes)} · {number.format(day.lessons)} درس · {number.format(day.tasks)} مهمة</Text></View>)}</>}
+ <Action title="كل التحليلات ←" onPress={()=>router.push("/insights")}/></Card>
+ {latest&&<Card><Text style={ui.heading}>كمّل آخر حاجة</Text><Text style={ui.muted}>{latest.lessonTitle||videoSubjectNames[latest.subject]} · {latest.sourceMode==="external"?"وقت الدراسة المسجّل":"وقفت عند"} {clock}</Text><Action title={"كمّل "+videoSubjectNames[latest.subject]} onPress={()=>router.push({pathname:"/video",params:{subject:latest.subject,resume:"1"}})}/></Card>}
+ {!d.friday&&<WelcomeStudyStart day={d.today}/>}<WeeklyStudy day={d.today} friday={d.friday}/>
+ {d.friday&&query.isSuccess&&<Card><Text style={ui.heading}>نكمل الأسبوع الجاي</Text><Text style={ui.muted}>{d.activeDays?("اشتغلت في "+number.format(d.activeDays)+" من ٧ أيام الأسبوع ده. خد راحتك النهارده وابدأ السبت بخطوة تقدر تكمّلها."):"السبت بداية جديدة. اختار درس واحد أو مهمة صغيرة تبدأ بيها."}</Text>{d.bestDay.minutes>0&&<Text style={ui.text}>أكتر يوم ذاكرت فيه كان {label(d.bestDay.day)} · {durationLabel(d.bestDay.minutes)}. لو كان الوقت ده مناسب لك، جرّب تحجز وقت شبهه الأسبوع الجاي.</Text>}<Text style={ui.text}>ابدأ يوم {label(d.nextWeekStart)} بجلسة تركيز ٢٥ دقيقة أو بمهمة واحدة من جدولك.</Text><Action title="خطط للأسبوع الجاي" onPress={()=>router.push("/sources")}/><Action title="اختار أول درس" onPress={()=>router.push("/backlog")}/></Card>}
+ </ScrollView></ScreenContainer>;
 }
-
-function Metric({ label, value }: { label: string; value: string }) {
- const { colors } = useTheme(); const styles = buildStyles(colors);
- return <View style={styles.metric}><Text style={styles.metricValue}>{value}</Text><Text style={styles.metricLabel}>{label}</Text></View>; }
-function Action({ title, detail, onPress }: { title: string; detail: string; onPress: () => void }) {
- const { colors } = useTheme(); const styles = buildStyles(colors);
- return <Pressable accessibilityRole="button" onPress={onPress} style={styles.action}><Text style={styles.actionTitle}>{title}</Text><Text style={styles.actionDetail}>{detail}</Text></Pressable>; }
-
-const buildStyles = (colors: ThemeColors) => StyleSheet.create({
-  center: { alignItems: "center", justifyContent: "center" }, content: { padding: 20, paddingBottom: 180 }, eyebrow: { color: colors.primary, fontWeight: "800", textAlign: "right" }, title: { color: colors.foreground, fontSize: 29, fontWeight: "900", textAlign: "right", marginTop: 5 }, subtitle: { color: colors.muted, textAlign: "right", marginTop: 5, marginBottom: 20 }, coinCard: { backgroundColor: colors.primary, borderRadius: 22, padding: 20, marginBottom: 14 }, coinLabel: { color: "#d5fff6", textAlign: "right" }, coins: { color: colors.primaryForeground, fontSize: 30, fontWeight: "900", textAlign: "right", marginTop: 5 }, coinHint: { color: "#d5fff6", textAlign: "right", marginTop: 5 }, grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 }, metric: { width: "48%", flexGrow: 1, minWidth: 145, backgroundColor: colors.surface, borderRadius: 18, borderWidth: 1, borderColor: colors.border, padding: 16 }, metricValue: { color: colors.primary, fontSize: 23, fontWeight: "900", textAlign: "right" }, metricLabel: { color: colors.muted, textAlign: "right", marginTop: 5 }, sectionTitle: { color: colors.foreground, fontSize: 19, fontWeight: "900", textAlign: "right", marginTop: 25, marginBottom: 10 }, actions: { gap: 10 }, action: { backgroundColor: colors.surface, borderRadius: 18, borderWidth: 1, borderColor: colors.border, padding: 17 }, actionTitle: { color: colors.foreground, fontWeight: "800", fontSize: 16, textAlign: "right" }, actionDetail: { color: colors.muted, textAlign: "right", marginTop: 5 },
-});

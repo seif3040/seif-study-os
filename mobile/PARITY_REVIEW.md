@@ -5,12 +5,12 @@ A route existing does not establish functional or visual parity.
 ## Acceptance gate per page
 Inspect the live mobile website after login; inventory controls and states; implement native equivalents; check loading, empty, error and saved states; test on Android; record evidence before starting the next page.
 ## Current gate
-Login: live website sign-in succeeded at 390 × 844 in cloud Chromium. Native layout/copy/font/keyboard handling updated; duplicate-submit guarded. Native typecheck passed. Android interaction verification pending.
-Shared prerequisite: five website palettes, persisted selection and reactive styles across native components implemented; persistence and device tests pending.
-No page is signed off yet.
+Login: live website sign-in succeeded at 390 × 844 in cloud Chromium. Native layout/copy/font/keyboard handling updated; duplicate-submit guarded. Native typecheck passed. Android emulator launch/render smoke passed in run 46284265370 (no WebView, logo present, no fatal JS error). Component tests cover empty/duplicate submission, successful route transition and retry after failure. Authenticated native end-to-end login still needs verification.
+Shared prerequisite: five website palettes, persisted selection and reactive styles across native components implemented; component tests cover all palettes, input-state preservation, remount persistence, invalid preferences, storage failure and contrast.
+No full authenticated page flow is signed off yet. Latest work: Welcome uses dashboard.welcome, Cairo-day rollover, Friday recap, resume entry, scheduled quick start, weekly goals and Friday next-week prompts. Five primary destinations match the observed account. Custom navigation preferences and shared global prompts are not yet migrated.
 ## Ordered pages
 1. Login — in progress
-2. Welcome / and shared mobile navigation — pending
+2. Welcome / and shared mobile navigation — implemented; component tests passed, Android visual/interaction gate pending
 3. Today /today — pending
 4. Weekly calendar /calendar — pending
 5. Study studio /study-video — pending
@@ -28,6 +28,9 @@ No page is signed off yet.
 17. Coins /coins — pending
 18. Settings /settings, themes, backups and update flow — pending
 ## Verified mismatches
-The website mobile tabs are الرئيسية، النهارده، الأسبوع، المذاكرة، الإعدادات. Native tabs currently differ.
-Website Welcome and Today are distinct routes; native current landing combines selected data and does not reproduce Welcome.
+The website mobile tabs are الرئيسية، النهارده، الأسبوع، المذاكرة، الإعدادات. Native primary tabs now match this observed account; preference-driven customization remains pending.
+Website Welcome and Today are distinct routes; native landing now uses Welcome and keeps the prior dashboard under Today, which still needs its own parity audit.
 Tests of backend read endpoints do not count as native UI tests.
+
+## Cloud validation for Welcome change
+16 Jest component/domain tests passed; native typecheck passed (existing server-only routers.ts:397 diagnostic unchanged). Component tests mock network; they do not establish end-to-end coverage. Android build and emulator for this commit pending.
