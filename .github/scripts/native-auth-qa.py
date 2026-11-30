@@ -1,0 +1,67 @@
+import json,os,subprocess,time,xml.etree.ElementTree as ET
+ROOT=os.path.join(os.environ["GITHUB_WORKSPACE"],"native-auth-qa")
+os.makedirs(ROOT,exist_ok=True)
+PACKAGE="com.seifstudy.os"
+def adb(*args):
+ r=subprocess.run(["adb",*args],stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+ if r.returncode: raise RuntimeError("Android command failed")
+ return r.stdout
+def nodes():
+ adb("shell","uiautomator","dump","/sdcard/native-qa.xml")
+ return list(ET.fromstring(adb("shell","cat","/sdcard/native-qa.xml")).iter("node"))
+def bounds(n):
+ import re
+ v=list(map(int,re.findall(r"\d+",n.attrib.get("bounds",""))))
+ return v if len(v)==4 else [0,0,0,0]
+def find(label):
+ matches=[n for n in nodes() if n.attrib.get("text")==label or n.attrib.get("content-desc")==label or n.attrib.get("resource-id","").endswith(label)]
+ return sorted([n for n in matches if bounds(n)[2]>bounds(n)[0] and bounds(n)[3]>bounds(n)[1]],key=lambda n:bounds(n)[1],reverse=True)
+def tap(label,scroll=False):
+ for i in range(9 if scroll else 1):
+  found=find(label)
+  if found:
+   x1,y1,x2,y2=bounds(found[0]);adb("shell","input","tap",str((x1+x2)//2),str((y1+y2)//2));time.sleep(.6);return
+  if scroll:adb("shell","input","swipe","540","1800","540","700","450");time.sleep(.6)
+ raise RuntimeError("UI control not found: "+label)
+def wait_label(label,seconds=40):
+ end=time.time()+seconds
+ while time.time()<end:
+  try:
+   if find(label):return
+  except Exception:pass
+  time.sleep(1)
+ raise RuntimeError("Screen did not become ready: "+label)
+def shot(name):
+ adb("shell","screencap","-p","/sdcard/qa.png");adb("pull","/sdcard/qa.png",os.path.join(ROOT,name+".png"))
+adb("install","-r","mobile/seif-study-native.apk")
+adb("shell","am","start","-W","-n",PACKAGE+"/.MainActivity")
+wait_label("login-password")
+tap("login-password")
+password=json.load(open("/tmp/qa-auth.json"))["password"]
+# Never echo the password, subprocess args, or an exception containing them.
+r=subprocess.run(["adb","shell","input","text",password],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+password=None
+if r.returncode:raise RuntimeError("Secure input failed")
+adb("shell","input","keyevent","4")
+tap("login-submit")
+wait_label("كل التحليلات ←",60)
+shot("01-home-authenticated")
+if any(n.attrib.get("class")=="android.webkit.WebView" for n in nodes()):raise RuntimeError("Home must be native")
+tap("الإعدادات")
+wait_label("الإعدادات")
+for name,label in [("violet","لون اللافندر"),("mint","نعناع"),("peach","غروب"),("midnight","ليل نيون"),("graphite","جرافيت")]:
+ tap(label,scroll=True);shot("theme-"+name)
+# Reopen to verify the last theme is restored without logging in again.
+adb("shell","am","force-stop",PACKAGE)
+adb("shell","am","start","-W","-n",PACKAGE+"/.MainActivity")
+wait_label("كل التحليلات ←",45)
+shot("02-home-after-restart")
+tap("الإعدادات");tap("لون اللافندر",scroll=True)
+# End this QA session explicitly.
+for _ in range(8):
+ try:tap("تسجيل الخروج");break
+ except RuntimeError:adb("shell","input","swipe","540","1800","540","700","450")
+tap("خروج")
+wait_label("login-password",40)
+json.dump({"authenticatedHome":True,"nativeHome":True,"themeSelections":5,"sessionSurvivedRestart":True,"signedOut":True},open(os.path.join(ROOT,"result.json"),"w"),indent=2)
+print("Authenticated home, theme selection, restart, and sign-out passed.")

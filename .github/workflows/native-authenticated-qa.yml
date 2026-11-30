@@ -1,0 +1,73 @@
+name: Authenticated native QA
+on:
+  push:
+    branches: [native-android]
+    paths: ['.github/workflows/native-authenticated-qa.yml', '.github/scripts/native-auth-qa.py', '.github/scripts/qa-key-exchange.cjs']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: native-authenticated-qa
+  cancel-in-progress: false
+jobs:
+  device:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Create one-run credential exchange
+        run: node .github/scripts/qa-key-exchange.cjs create
+      - name: Receive encrypted credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 90); do
+            if gh api "repos/$GITHUB_REPOSITORY/contents/.qa/credentials.json?ref=native-qa-$GITHUB_RUN_ID" --jq '.content' 2>/dev/null | base64 --decode > /tmp/qa-cipher.json; then
+              node .github/scripts/qa-key-exchange.cjs decrypt
+              exit 0
+            fi
+            sleep 8
+          done
+          echo "Encrypted credential exchange timed out."
+          exit 1
+      - name: Wait for tested native build
+        run: gh run watch 46438947643 --exit-status --interval 15
+      - name: Download matching APK
+        run: gh run download 46438947643 -n native-apk -D mobile
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Test authenticated native screens
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          script: python3 .github/scripts/native-auth-qa.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: authenticated-native-screens
+          path: native-auth-qa/
+          retention-days: 3
+      - name: Remove temporary credentials and exchange branch
+        if: always()
+        run: |
+          rm -f /tmp/qa-private.pem /tmp/qa-nonce /tmp/qa-auth.json /tmp/qa-cipher.json
+          gh api "repos/$GITHUB_REPOSITORY/git/refs/heads/native-qa-$GITHUB_RUN_ID" -X DELETE || true
