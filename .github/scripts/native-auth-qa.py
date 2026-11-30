@@ -1,4 +1,4 @@
-import json,os,subprocess,time,xml.etree.ElementTree as ET
+import json,os,subprocess,time,sys,xml.etree.ElementTree as ET
 ROOT=os.path.join(os.environ["GITHUB_WORKSPACE"],"native-auth-qa")
 os.makedirs(ROOT,exist_ok=True)
 PACKAGE="com.seifstudy.os"
@@ -33,6 +33,24 @@ def wait_label(label,seconds=40):
  raise RuntimeError("Screen did not become ready: "+label)
 def shot(name):
  adb("shell","screencap","-p","/sdcard/qa.png");adb("pull","/sdcard/qa.png",os.path.join(ROOT,name+".png"))
+def failure_snapshot(kind,value,tb):
+ # Do not capture editable fields or credential text in failure evidence.
+ try:
+  current=nodes()
+  fields=[n for n in current if n.attrib.get("class")=="android.widget.EditText" and n.attrib.get("password")=="true"]
+  for n in fields:
+   x1,y1,x2,y2=bounds(n)
+   adb("shell","input","tap",str((x1+x2)//2),str((y1+y2)//2))
+   adb("shell","input","keyevent","123")
+   for _ in range(40):adb("shell","input","keyevent","67")
+  adb("shell","input","keyevent","4")
+  current=nodes()
+  safe=[{k:v for k,v in n.attrib.items() if k in ("text","content-desc","resource-id","class","bounds","selected","checked")} for n in current if n.attrib.get("class")!="android.widget.EditText" and n.attrib.get("password")!="true"]
+  json.dump(safe,open(os.path.join(ROOT,"failure-ui.json"),"w"),ensure_ascii=False,indent=2)
+  shot("failure-screen")
+ except Exception:pass
+ print("Native QA failed: "+str(value))
+sys.excepthook=failure_snapshot
 adb("install","-r","mobile/seif-study-native.apk")
 adb("shell","am","start","-W","-n",PACKAGE+"/.MainActivity")
 wait_label("login-password")
@@ -44,7 +62,7 @@ password=None
 if r.returncode:raise RuntimeError("Secure input failed")
 adb("shell","input","keyevent","4")
 tap("login-submit")
-wait_label("كل التحليلات ←",60)
+wait_label("افتح النهارده ←",60)
 shot("01-home-authenticated")
 if any(n.attrib.get("class")=="android.webkit.WebView" for n in nodes()):raise RuntimeError("Home must be native")
 tap("الإعدادات")
@@ -54,7 +72,7 @@ for name,label in [("violet","لون اللافندر"),("mint","نعناع"),("
 # Reopen to verify the last theme is restored without logging in again.
 adb("shell","am","force-stop",PACKAGE)
 adb("shell","am","start","-W","-n",PACKAGE+"/.MainActivity")
-wait_label("كل التحليلات ←",45)
+wait_label("افتح النهارده ←",45)
 shot("02-home-after-restart")
 tap("الإعدادات");tap("لون اللافندر",scroll=True)
 # End this QA session explicitly.
