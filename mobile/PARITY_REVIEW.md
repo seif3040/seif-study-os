@@ -34,3 +34,6 @@ Tests of backend read endpoints do not count as native UI tests.
 
 ## Cloud validation for Welcome change
 16 Jest component/domain tests passed; native typecheck passed (existing server-only routers.ts:397 diagnostic unchanged). Component tests mock network; they do not establish end-to-end coverage. Android build and emulator for this commit pending.
+
+## Weekly panel parity (2026-11-30)
+Replaced always-expanded achievements with accessible disclosure controls; added goal progress bars, Saturday picked-session actions, selected suggestion locking and goal dialog with explicit kind/subject/task/count selection and Save. Failed requests preserve draft selections. 21 component/domain tests passed in cloud; native typecheck passed with unchanged server-only diagnostic. Login screenshot from Android run 46284265370 visually inspected: logo, Arabic font and form fit the Pixel 6 viewport. Authenticated Android page interaction and visual comparison are still pending; do not publish as complete.
