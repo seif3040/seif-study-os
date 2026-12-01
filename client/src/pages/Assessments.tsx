@@ -38,8 +38,14 @@ function AssessmentList({ backlogOnly = false }: { backlogOnly?: boolean }) {
       </select>
     </div>}
     {!items.length && <p className="text-sm text-muted-foreground">مفيش تقييمات بالقائمة دي.</p>}
-    <ul className="divide-y">
-      {items.map(item => {
+    {assessmentGroups.filter(group => items.some(item => item.subject === group.subject)).map(group => <details key={group.subject} open={!backlogOnly} className="rounded-xl border">
+      <summary className="cursor-pointer p-4 font-bold">{group.subject} · {items.filter(item => item.subject === group.subject).length} تقييم</summary>
+      <div className="space-y-3 px-4 pb-4">
+        {Array.from(new Set(items.filter(item => item.subject === group.subject).map(item => item.unit))).map(unit => {
+          const unitItems = items.filter(item => item.subject === group.subject && item.unit === unit);
+          return <details key={unit} className="rounded-lg border bg-muted/20">
+            <summary className="cursor-pointer p-3 font-semibold">{unitItems[0].unitTitle} · {unitItems.length} تقييم</summary>
+            <ul className="divide-y px-3">{unitItems.map(item => {
         const status = statuses[item.id] ?? "pending";
         return <li key={item.id} className="flex flex-wrap items-center gap-2 py-3">
           <div className="min-w-40 flex-1">
@@ -55,8 +61,12 @@ function AssessmentList({ backlogOnly = false }: { backlogOnly?: boolean }) {
             {status === "backlog" ? "شيل من المتراكم" : "علّم كمتراكم"}
           </Button>}
         </li>;
-      })}
-    </ul>
+
+            })}</ul>
+          </details>;
+        })}
+      </div>
+    </details>)}
   </section>;
 }
 

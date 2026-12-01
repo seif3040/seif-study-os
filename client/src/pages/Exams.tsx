@@ -16,11 +16,29 @@ import { toast } from "sonner";
 
 export default function Exams() {
   const utils = trpc.useUtils(); const { data, isLoading } = trpc.exams.list.useQuery(); const { data: plan } = trpc.studyPlan.list.useQuery();
+  const [subjectFilter, setSubjectFilter] = useState("all");
+  const [query, setQuery] = useState("");
   const invalidate = () => Promise.all([utils.exams.list.invalidate(), utils.calendar.list.invalidate(), utils.studyPlan.examReviews.invalidate(), utils.dashboard.summary.invalidate(), utils.analytics.overview.invalidate(), utils.coins.ledger.invalidate(), utils.achievements.list.invalidate()]);
   if (isLoading) return <div className="h-64 animate-pulse rounded-2xl bg-muted" />;
   const active = data?.filter(item => !item.exam.archivedAt) ?? [];
+  const subjectNames = Array.from(new Set(active.map(item => item.subject ?? "عام")));
+  const visible = active.filter(item => (subjectFilter === "all" || (item.subject ?? "عام") === subjectFilter) && item.exam.title.toLowerCase().includes(query.toLowerCase()));
   const archived = data?.filter(item => item.exam.archivedAt) ?? [];
-  return <div><PageHeader title="الامتحانات" description="حدّد الدروس التي يغطيها كل امتحان ليحسب الموقع مدى جاهزيتك من الإكمال والمراجعة الفعليين." action={{ label: "امتحان جديد", onClick: () => document.getElementById("exam-trigger")?.click() }} /><CreateExam plan={plan} onDone={invalidate} /><ExamResultsImport />{!active.length ? <EmptyState title="لا توجد امتحانات مسجلة" description="أضف امتحانًا ثم اختر دروسه لتحصل على تقدير واضح لمدى الجاهزية." /> : <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{active.map(item => <ExamCard key={item.exam.id} item={item} plan={plan} onDone={invalidate} />)}</div>}{archived.length > 0 && <details className="surface mt-5 p-4"><summary className="cursor-pointer font-bold">الامتحانات المؤرشفة ({archived.length})</summary><div className="mt-4 grid gap-4 md:grid-cols-2">{archived.map(item => <ExamCard key={item.exam.id} item={item} plan={plan} onDone={invalidate} />)}</div></details>}</div>;
+  return <div><PageHeader title="الامتحانات" description="حدّد الدروس التي يغطيها كل امتحان ليحسب الموقع مدى جاهزيتك من الإكمال والمراجعة الفعليين." action={{ label: "امتحان جديد", onClick: () => document.getElementById("exam-trigger")?.click() }} /><CreateExam plan={plan} onDone={invalidate} /><ExamResultsImport />
+    <div className="surface mb-5 space-y-4 p-4">
+      <div className="flex flex-wrap gap-3 text-sm">
+        <span className="rounded-lg bg-primary/10 px-3 py-2">الامتحانات · {active.length}</span>
+        <span className="rounded-lg bg-muted px-3 py-2">المواد · {subjectNames.length}</span>
+        <span className="rounded-lg bg-muted px-3 py-2">المحاولات المسجلة · {active.reduce((sum, item) => sum + item.attempts.length, 0)}</span>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Input type="search" aria-label="ابحث عن امتحان" placeholder="ابحث عن امتحان" value={query} onChange={event => setQuery(event.target.value)} />
+        <select aria-label="مادة الامتحان" className="h-10 rounded-md border bg-background px-3" value={subjectFilter} onChange={event => setSubjectFilter(event.target.value)}>
+          <option value="all">كل المواد</option>{subjectNames.map(title => <option key={title}>{title}</option>)}
+        </select>
+      </div>
+    </div>
+    {!active.length ? <EmptyState title="لا توجد امتحانات مسجلة" description="أضف امتحانًا ثم اختر دروسه لتحصل على تقدير واضح لمدى الجاهزية." /> : <div className="grid items-start gap-4 lg:grid-cols-2">{visible.map(item => <ExamCard key={item.exam.id} item={item} plan={plan} onDone={invalidate} />)}</div>}{archived.length > 0 && <details className="surface mt-5 p-4"><summary className="cursor-pointer font-bold">الامتحانات المؤرشفة ({archived.length})</summary><div className="mt-4 grid gap-4 md:grid-cols-2">{archived.map(item => <ExamCard key={item.exam.id} item={item} plan={plan} onDone={invalidate} />)}</div></details>}</div>;
 }
 
 function ExamCard({ item, plan, onDone }: { item: any; plan: any; onDone: () => Promise<any> }) {

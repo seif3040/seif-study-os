@@ -1,3 +1,4 @@
+import HomeworkTasks from "@/components/HomeworkTasks";
 import MistakeExam from "@/components/MistakeExam";
 import { printBooklet, readBooklets, type Booklet } from "@/lib/mistakeBooklet";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -73,7 +74,7 @@ export default function StudyLibrary({ attendanceLessons, attendanceSourceId, se
   const [backlogMode, setBacklogMode] = useState<BookBacklogMode>("automatic");
   const [branchThrough, setBranchThrough] = useState<Record<string, number>>({});
   const [manualBacklog, setManualBacklog] = useState<number[]>([]);
-  const [examMode, setExamMode] = useState<"setup" | "online" | "paper">();
+  const [examMode, setExamMode] = useState<"setup" | "export" | "online" | "paper">();
   const [examSubject, setExamSubject] = useState("");
   const { user } = useAuth();
   const bookletKey = "seif-mistake-booklets-" + user?.id;
@@ -108,11 +109,12 @@ export default function StudyLibrary({ attendanceLessons, attendanceSourceId, se
   }
   const examQuestions = examSubject === "all" ? questions
     : questions.filter(question => String(question.subjectId) === examSubject);
-  function exportMistakes() {
+  function exportMistakes(selectedQuestions = examQuestions) {
     const booklet: Booklet = {
       code: crypto.randomUUID().slice(0, 8).toUpperCase(),
       date: plannerToday(),
-      questions: questions.map(({ id, subjectId, lessonId, question, kind, options, answer }) =>
+      subjectTitle: new Set(selectedQuestions.map(question => question.subjectId)).size === 1 ? subjects.find(([id]) => id === selectedQuestions[0]?.subjectId)?.[1] : "كل المواد",
+      questions: selectedQuestions.map(({ id, subjectId, lessonId, question, kind, options, answer }) =>
         ({ id, subjectId, lessonId, question, kind, options, answer })),
     };
     try {
@@ -204,7 +206,7 @@ export default function StudyLibrary({ attendanceLessons, attendanceSourceId, se
         : section === "كشكول الأخطاء" ? { label: "ضيف سؤال", onClick: () => setMistakeForm({}) } : undefined}>
       {section === "كشكول الأخطاء" && <>
         <Button variant="outline" disabled={!questions.length} onClick={() => { setExamSubject(""); setExamMode("setup"); }}><GraduationCap /> ابدأ امتحان</Button>
-        <Button variant="outline" disabled={!questions.length} onClick={exportMistakes}><Printer /> صدّر ملزمة PDF</Button>
+        <Button variant="outline" disabled={!questions.length} onClick={() => { setExamSubject(""); setExamMode("export"); }}><Printer /> صدّر ملزمة PDF</Button>
         <Button variant="outline" onClick={() => setExamMode("paper")}><FileCheck /> صحّح ملزمة</Button>
       </>}
     </PageHeader>}
@@ -307,21 +309,7 @@ export default function StudyLibrary({ attendanceLessons, attendanceSourceId, se
       {homeworkFormOpen && <ActionDialog title={editHomework ? "تعديل تفاصيل الواجب" : "سجّل واجب درس"}
         pending={change.isPending} onClose={closeHomework}>{homeworkForm}</ActionDialog>}
       <div className="space-y-4">
-      {!attendanceLessons && <section className="surface space-y-2 p-5">
-        <h2 className="flex items-center gap-2 font-bold"><ClipboardList className="size-5 text-primary" /> مواعيد التسليم</h2>
-        {assignedTasks.data?.filter(task => task.category === "واجب").map(task => {
-          const linkLine = task.description?.split("\n").at(-1) ?? "";
-          const link = linkLine.startsWith("رابط الواجب: ") ? safeStudyUrl(linkLine.slice("رابط الواجب: ".length)) : null;
-          return <div key={task.id} className="flex flex-wrap items-center gap-2 rounded-lg border p-2 text-sm">
-            <span className="min-w-0 flex-1 wrap-anywhere">{task.status === "completed" ? "✓" : "○"} {task.title}</span>
-            {link && <PlatformLink href={link} className="text-primary underline">افتح الواجب</PlatformLink>}
-            {task.status === "open" && <Button size="sm" variant="outline" disabled={completeHomework.isPending}
-              onClick={() => completeHomework.mutate({ taskId: task.id })}>خلصت</Button>}
-            {task.status === "completed" && <Button size="sm" variant="outline" disabled={reopenHomework.isPending} onClick={() => reopenHomework.mutate({ taskId: task.id })}>إلغاء الإكمال</Button>}
-          </div>;
-        })}
-        <a className="text-sm text-primary underline" href="/calendar?view=all">افتح المهام ومواعيد التسليم</a>
-      </section>}
+      {!attendanceLessons && <HomeworkTasks subjects={subjects} />}
       <section className="surface space-y-3 p-5">
       <h2 className="font-bold">الواجبات حسب الدرس</h2>
       {(resources?.homework ?? []).filter(item => !attendanceLessons || attendanceLessons.includes(item.lessonId)).map(item => <article key={item.id} className="rounded border p-2 text-sm">
@@ -333,10 +321,10 @@ export default function StudyLibrary({ attendanceLessons, attendanceSourceId, se
       </section></div>
     </div>}
     {tab === "كشكول الأخطاء" && <div>
-      {examMode === "setup" && <ActionDialog title="اختار مادة الامتحان" onClose={() => setExamMode(undefined)}>
+      {(examMode === "setup" || examMode === "export") && <ActionDialog title={examMode === "export" ? "ملزمة مستقلة لكل مادة" : "اختار مادة الامتحان"} onClose={() => setExamMode(undefined)}>
         <form className="space-y-4" onSubmit={event => {
           event.preventDefault();
-          if (examQuestions.length) setExamMode("online");
+          if (examQuestions.length) { if (examMode === "export") exportMistakes(); else setExamMode("online"); }
         }}>
           <label className="block space-y-1 text-sm">
             <span>المادة</span>
@@ -347,8 +335,14 @@ export default function StudyLibrary({ attendanceLessons, attendanceSourceId, se
               <option value="all">كل المواد · {questions.length} سؤال</option>
             </select>
           </label>
-          <Button type="submit" disabled={!examQuestions.length}>ابدأ الامتحان</Button>
+          <Button type="submit" disabled={!examQuestions.length}>{examMode === "export" ? "تصدير الملزمة المحددة" : "ابدأ الامتحان"}</Button>
         </form>
+        {examMode === "export" && <div className="space-y-2 border-t pt-3">
+          {subjects.filter(([id]) => examSubjectCounts.has(id)).map(([id, title]) => <div key={id} className="flex items-center justify-between gap-2 rounded-lg border p-3">
+            <span>{title} · {examSubjectCounts.get(id)} سؤال</span>
+            <Button variant="outline" onClick={() => exportMistakes(questions.filter(question => question.subjectId === id))}>ملزمة {title}</Button>
+          </div>)}
+        </div>}
       </ActionDialog>}
       {(examMode === "online" || examMode === "paper") && <MistakeExam questions={examQuestions}
         booklets={examMode === "paper" ? readBooklets(bookletKey) : undefined} onClose={() => setExamMode(undefined)} />}

@@ -32,6 +32,9 @@ export default function MistakeQuestionForm({ lessons, subjects, existing, savin
   const [kind, setKind] = useState<Mistake["kind"]>(existing?.kind ?? "essay");
   const [choices, setChoices] = useState((existing?.options ?? []).join("\n"));
   const [answer, setAnswer] = useState(existing?.answer ?? "");
+  const [photoFile, setPhotoFile] = useState<File>();
+  const [cropTop, setCropTop] = useState(0);
+  const [cropBottom, setCropBottom] = useState(100);
   const [preview, setPreview] = useState("");
   const [reading, setReading] = useState(false);
   const [readingProgress, setReadingProgress] = useState(0);
@@ -48,7 +51,7 @@ export default function MistakeQuestionForm({ lessons, subjects, existing, savin
 
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
 
-  async function usePhoto(file: File | undefined) {
+  async function usePhoto(file: File | undefined, crop?: { top: number; bottom: number }) {
     if (!file || busy) return;
     if (!/^image\/(?!svg\+xml)/i.test(file.type) && !(!file.type && /\.(?:jpe?g|png|webp|heic|heif|avif|bmp)$/i.test(file.name))) {
       setError("اختار صورة للسؤال.");
@@ -58,6 +61,8 @@ export default function MistakeQuestionForm({ lessons, subjects, existing, savin
       setError("اختار صورة أصغر من ٢٤ ميجابايت.");
       return;
     }
+    setPhotoFile(file);
+    if (!crop) { setCropTop(0); setCropBottom(100); }
     const url = URL.createObjectURL(file);
     setPreview(url);
     setWithoutLesson(false);
@@ -68,16 +73,18 @@ export default function MistakeQuestionForm({ lessons, subjects, existing, savin
       const image = new Image();
       image.src = url;
       await image.decode();
-      const scale = Math.min(1, 2000 / Math.max(image.naturalWidth, image.naturalHeight));
+      const sourceY = Math.round(image.naturalHeight * (crop?.top ?? 0) / 100);
+      const sourceHeight = Math.max(1, Math.round(image.naturalHeight * ((crop?.bottom ?? 100) - (crop?.top ?? 0)) / 100));
+      const scale = Math.min(1, 2800 / Math.max(image.naturalWidth, sourceHeight));
       const canvas = document.createElement("canvas");
       canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
-      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      canvas.height = Math.max(1, Math.round(sourceHeight * scale));
       const context = canvas.getContext("2d");
       if (!context) throw new Error("تعذّر تجهيز الصورة.");
       context.fillStyle = "white";
       context.fillRect(0, 0, canvas.width, canvas.height);
-      context.drawImage(image, 0, 0, canvas.width, canvas.height);
-      const result = await photoReader.mutateAsync({ image: canvas.toDataURL("image/jpeg", 0.88) });
+      context.drawImage(image, 0, sourceY, image.naturalWidth, sourceHeight, 0, 0, canvas.width, canvas.height);
+      const result = await photoReader.mutateAsync({ image: canvas.toDataURL("image/jpeg", 0.98) });
       if (!result.question) throw new Error("النص مش واضح في الصورة. جرّب صورة أوضح أو اكتب السؤال يدويًا.");
       setQuestion(result.question);
       setKind(result.options.length > 1 ? "choice" : "essay");
@@ -126,6 +133,22 @@ export default function MistakeQuestionForm({ lessons, subjects, existing, savin
           void usePhoto(file);
         }} />
         {preview && <img src={preview} alt="صورة السؤال المختارة" className="max-h-48 w-full rounded-lg object-contain" />}
+        {photoFile && !reading && <details className="rounded-lg border p-3 text-sm">
+          <summary className="cursor-pointer font-semibold">حدّد منطقة السؤال وأعد القراءة</summary>
+          <p className="my-2 text-xs text-muted-foreground">قصّ أعلى وأسفل الصورة لاستبعاد العناوين أو الأسئلة التانية.</p>
+          <label className="block">بداية المنطقة · {cropTop}%
+            <Input type="range" min={0} max={cropBottom - 5} value={cropTop} onChange={event => setCropTop(Number(event.target.value))} />
+          </label>
+          <label className="block">نهاية المنطقة · {cropBottom}%
+            <Input type="range" min={cropTop + 5} max={100} value={cropBottom} onChange={event => setCropBottom(Number(event.target.value))} />
+          </label>
+          {preview && <div className="relative my-2 overflow-hidden rounded border">
+            <img src={preview} alt="منطقة السؤال المحددة" className="w-full" />
+            <div className="pointer-events-none absolute inset-x-0 top-0 bg-black/60" style={{ height: cropTop + "%" }} />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-black/60" style={{ height: (100 - cropBottom) + "%" }} />
+          </div>}
+          <Button type="button" variant="outline" disabled={busy} onClick={() => void usePhoto(photoFile, { top: cropTop, bottom: cropBottom })}>أعد قراءة المنطقة المحددة</Button>
+        </details>}
         {reading && <p role="status" className="flex items-center gap-2 text-sm"><ScanText className="size-4" />بنقرأ الصورة… {readingProgress > 0 ? readingProgress + "٪" : ""}</p>}
         <p className="text-xs text-muted-foreground">الصورة بتتبعت إلى OpenRouter لقراءتها باستخدام Gemma. راجع النص والاختيارات قبل الحفظ.</p>
       </div>

@@ -2352,6 +2352,7 @@ export function savePlannerHours(userId: number, wake: string, sleep: string) {
 
 export function savePlannerSlot(userId: number, slot: PlannerSlot, allowOverlap: boolean) {
   return changePlanner(userId, async (state, tx) => {
+    if (slot.onlyDay && plannerWeekday(slot.onlyDay) !== slot.weekday) throw new Error("تاريخ الموعد لازم يوافق اليوم المختار.");
     if (slot.start >= slot.end) throw new Error("وقت النهاية لازم يبقى بعد البداية.");
     if (overlapsPlannerSlot(slot, state.slots) && !allowOverlap) throw new Error("الموعد ده متداخل مع موعد تاني.");
     if (slot.subjectId) {
@@ -3320,4 +3321,33 @@ function prayerEndForSchedule(day: string, prayer: Prayer, times: Record<Prayer,
   const normalEnd = prayerLoggingEnd(prayer, start, plannerMinutes(times.Dhuhr));
   return state.slots.some(slot => slot.subjectId && slotOccurs(slot, day) &&
     plannerMinutes(slot.start) < normalEnd && plannerMinutes(slot.end) > start) ? 1440 : normalEnd;
+}
+
+export async function createPlannerWorkshop(userId: number, input: { id: string; title: string; subjectId: number; kind: "workshop" | "camp"; day: string; start: string; minutes: number }) {
+  const cycle = await getActiveCycle(userId);
+  return changePlanner(userId, async (state, tx) => {
+    if (state.milestones.some(item => item.id === input.id)) return;
+    const [subject] = await tx.select({ title: subjects.title }).from(subjects).where(and(eq(subjects.id, input.subjectId), eq(subjects.userId, userId)));
+    if (!subject) throw new Error("المادة مش موجودة.");
+    const title = (input.kind === "camp" ? "معسكر مراجعة" : "ورشة") + " · " + subject.title + " · " + input.title;
+    const startsAt = cairoPlannerTime(input.day, input.start);
+    const endsAt = new Date(startsAt.getTime() + input.minutes * 60000);
+    const [result] = await tx.insert(calendarEvents).values({ userId, cycleId: cycle.id, title: title.slice(0, 200), startsAt, endsAt });
+    state.milestones.push({ id: input.id, title, day: input.day, start: input.start, minutes: input.minutes, eventId: result.insertId });
+  });
+}
+
+export function postponePlannerClass(userId: number, input: { id: string; slotId: string; fromDay: string; day: string; start: string; end: string }) {
+  return changePlanner(userId, async state => {
+    if (state.slots.some(slot => slot.id === input.id)) return;
+    const slot = state.slots.find(item => item.id === input.slotId);
+    if (!slot || !slotOccurs(slot, input.fromDay)) throw new Error("الحصة مش موجودة في اليوم ده.");
+    if (state.attendance.some(item => item.slotId === slot.id && item.day === input.fromDay)) throw new Error("الحصة دي اتسجّل حضورها بالفعل.");
+    if (input.start >= input.end || input.day < input.fromDay) throw new Error("راجع اليوم ووقت الحصة الجديد.");
+    const moved = { ...slot, id: input.id, onlyDay: input.day, everyOtherWeekFrom: undefined, weekday: plannerWeekday(input.day), start: input.start, end: input.end, dateOverrides: undefined };
+    if (state.slots.some(item => item.id !== slot.id && slotOccurs(item, input.day) && item.start < input.end && item.end > input.start)) throw new Error("الموعد الجديد متداخل مع حصة تانية.");
+    if (slot.onlyDay) state.slots = state.slots.filter(item => item.id !== slot.id);
+    else { slot.dateOverrides ??= {}; slot.dateOverrides[input.fromDay] = false; }
+    state.slots.push(moved);
+  });
 }

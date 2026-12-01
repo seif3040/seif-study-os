@@ -3,6 +3,7 @@ export const plannerDays = ["الأحد", "الاثنين", "الثلاثاء", 
 export type PlannerSlot = {
   id: string;
   weekday: number;
+  onlyDay?: string;
   everyOtherWeekFrom?: string;
   dateOverrides?: Record<string, boolean>;
   start: string;
@@ -102,7 +103,7 @@ export function plannerFreeTime(wake: string, sleep: string, slots: PlannerSlot[
 }
 
 export function overlapsPlannerSlot(slot: PlannerSlot, slots: PlannerSlot[]) {
-  return slots.some(other => other.id !== slot.id && other.weekday === slot.weekday && slot.start < other.end && other.start < slot.end);
+  return slots.some(other => other.id !== slot.id && other.weekday === slot.weekday && (!slot.onlyDay || slotOccurs(other, slot.onlyDay)) && (!other.onlyDay || slotOccurs(slot, other.onlyDay)) && slot.start < other.end && other.start < slot.end);
 }
 
 export function plannerPolicy(title: string) {
@@ -145,6 +146,7 @@ export function studySlots(state: PlannerState, day: string) {
 }
 
 export function slotOccurs(slot: PlannerSlot, day: string) {
+  if (slot.onlyDay) return slot.onlyDay === day;
   if (slot.weekday !== plannerWeekday(day)) return false;
   const override = slot.dateOverrides?.[day];
   if (override !== undefined) return override;

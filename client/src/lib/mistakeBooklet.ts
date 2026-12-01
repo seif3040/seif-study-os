@@ -3,7 +3,7 @@ import { mistakeSchema, type StudyResources } from "@shared/studyResources";
 
 export type Mistake = StudyResources["mistakes"][number];
 export type ExamQuestion = Pick<Mistake, "id" | "subjectId" | "lessonId" | "question" | "kind" | "options" | "answer">;
-export type Booklet = { code: string; date: string; questions: ExamQuestion[] };
+export type Booklet = { code: string; date: string; subjectTitle?: string; questions: ExamQuestion[] };
 
 export const letters = "ABCDEF";
 
@@ -71,6 +71,7 @@ export function bookletHtml(booklet: Booklet) {
     '.bubble{width:18px;height:18px;border:1.5px solid #333;border-radius:50%}',
     '</style><body>',
     '<section class="cover"><div class="frame"><p class="brand" dir="ltr">Seif Study OS</p><h1>ملزمة كشكول الأخطاء</h1>',
+    '<h2>' + escapeHtml(booklet.subjectTitle ?? '') + '</h2>',
     '<p>' + questions.length + ' سؤال · ' + escapeHtml(booklet.date) + '</p>',
     '<p>كود الملزمة <bdi>' + escapeHtml(booklet.code) + '</bdi></p>',
     '<p class="name">الاسم __________________________________</p></div></section>',

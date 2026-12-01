@@ -30,6 +30,8 @@ export default function WeekPlanner() {
   const [day, setDay] = useState(today);
   const [editing, setEditing] = useState<PlannerSlot>();
   const [attendanceDraft, setAttendanceDraft] = useState<{ slotId: string; day: string; lessonIds: number[] }>();
+  const [workshopOpen, setWorkshopOpen] = useState(false);
+  const [postponing, setPostponing] = useState<PlannerSlot>();
   const [editingMilestone, setEditingMilestone] = useState<string>();
   const [attending, setAttending] = useState<string>();
   const [chosen, setChosen] = useState<number[]>([]);
@@ -51,7 +53,7 @@ export default function WeekPlanner() {
     start: exam.day < day ? "00:00" : examLocalDate(exam.scheduledAt).slice(11),
     end: examLocalDate(exam.endAt).slice(0, 10) > day ? "24:00" : examLocalDate(exam.endAt).slice(11),
   }));
-  const inactiveSlots = state.slots.filter(slot => slot.weekday === weekday && !slotOccurs(slot, day));
+  const inactiveSlots = state.slots.filter(slot => !slot.onlyDay && slot.weekday === weekday && !slotOccurs(slot, day));
   const gaps = plannerFreeTime(state.wake, state.sleep, [...slots, ...datedSlots, ...examSlots, ...studySlots(state, day)]);
   const free = gaps.reduce((sum, gap) => sum + gap.end - gap.start, 0);
   const teacherNext = trpc.planner.teacherNext.useMutation({
@@ -64,6 +66,12 @@ export default function WeekPlanner() {
   const save = trpc.planner.saveSlot.useMutation({
     onSuccess: async () => { await refresh(); setEditing(undefined); },
     onError,
+  });
+  const workshop = trpc.planner.createWorkshop.useMutation({
+    onSuccess: async () => { await utils.invalidate(); setWorkshopOpen(false); toast.success("اتضاف الموعد."); }, onError,
+  });
+  const postpone = trpc.planner.postponeClass.useMutation({
+    onSuccess: async () => { await utils.invalidate(); setPostponing(undefined); toast.success("اتأجلت الحصة."); }, onError,
   });
   const override = trpc.planner.overrideSlot.useMutation({ onSuccess: refresh, onError });
   const remove = trpc.planner.removeSlot.useMutation({ onSuccess: refresh, onError });
@@ -95,6 +103,38 @@ export default function WeekPlanner() {
   if (planner.isError || plan.isError) return <p className="mb-6" role="alert">تعذّر تحميل الجدول.</p>;
 
   return <section className="mb-8 space-y-4">
+    {postponing && <ActionDialog title={"تأجيل · " + postponing.title} pending={postpone.isPending} onClose={() => setPostponing(undefined)}>
+      <form className="grid gap-3" onSubmit={event => {
+        event.preventDefault();
+        const values = new FormData(event.currentTarget);
+        postpone.mutate({ id: crypto.randomUUID(), slotId: postponing.id, fromDay: day,
+          day: String(values.get("day")), start: String(values.get("start")), end: String(values.get("end")) });
+      }}>
+        <label>اليوم الجديد<Input type="date" name="day" min={day} defaultValue={shiftPlannerDay(day, 1)} required /></label>
+        <label>من<Input type="time" name="start" defaultValue={postponing.start} required /></label>
+        <label>لحد<Input type="time" name="end" defaultValue={postponing.end} required /></label>
+        <Button disabled={postpone.isPending}>تأكيد التأجيل</Button>
+      </form>
+    </ActionDialog>}
+    {workshopOpen && <ActionDialog title="إضافة ورشة أو معسكر مراجعة" pending={workshop.isPending} onClose={() => setWorkshopOpen(false)}>
+      <form className="grid gap-3" onSubmit={event => {
+        event.preventDefault();
+        const values = new FormData(event.currentTarget);
+        workshop.mutate({ id: crypto.randomUUID(), title: String(values.get("title")),
+          subjectId: Number(values.get("subject")), kind: values.get("kind") as "workshop" | "camp",
+          day: String(values.get("day")), start: String(values.get("start")), minutes: Number(values.get("minutes")) });
+      }}>
+        <label>النوع<select name="kind" className={selectStyle}><option value="workshop">ورشة</option><option value="camp">معسكر مراجعة</option></select></label>
+        <label>المادة<select name="subject" className={selectStyle} required defaultValue="">
+          <option value="" disabled>اختار المادة</option>{subjects.map(subject => <option key={subject.id} value={subject.id}>{subject.title}</option>)}
+        </select></label>
+        <label>الاسم<Input name="title" maxLength={120} required /></label>
+        <label>اليوم<Input name="day" type="date" defaultValue={day} required /></label>
+        <label>الساعة<Input name="start" type="time" required /></label>
+        <label>المدة بالدقائق<Input name="minutes" type="number" min={5} max={1440} defaultValue={120} required /></label>
+        <Button disabled={workshop.isPending || !subjects.length}>إضافة الموعد</Button>
+      </form>
+    </ActionDialog>}
     <Dialog open={Boolean(attendanceDraft)} onOpenChange={open => { if (!open && !attend.isPending) setAttendanceDraft(undefined); }}>
       <DialogContent className="max-h-[85dvh] overflow-auto sm:max-w-xl">
         <DialogTitle>واجب الحصة</DialogTitle>
@@ -142,9 +182,9 @@ export default function WeekPlanner() {
           <Button size="sm" onClick={() => {
             setAllowOverlap(false);
             setEditing({ id: crypto.randomUUID(), weekday, title: "", start: "16:00", end: "17:00" });
-          }}><Plus /> ميعاد أسبوعي</Button>
+          }}><Plus /> إضافة موعد</Button>
         </div>
-        {editing && <ActionDialog title={state.slots.some(slot => slot.id === editing.id) ? "تعديل الموعد الأسبوعي" : "ميعاد أسبوعي جديد"} pending={save.isPending} onClose={() => setEditing(undefined)}>
+        {editing && <ActionDialog title={state.slots.some(slot => slot.id === editing.id) ? "تعديل الموعد" : "موعد جديد"} pending={save.isPending} onClose={() => setEditing(undefined)}>
         <form className="grid gap-3" onSubmit={event => {
           event.preventDefault();
           save.mutate({ slot: editing, allowOverlap });
@@ -154,11 +194,12 @@ export default function WeekPlanner() {
             <label>من<Input type="time" required value={editing.start} onChange={event => setEditing({ ...editing, start: event.target.value })} /></label>
             <label>لحد<Input type="time" required value={editing.end} onChange={event => setEditing({ ...editing, end: event.target.value })} /></label>
           </div>
-          <label>التكرار<select className={selectStyle} value={editing.everyOtherWeekFrom ? "alternate" : "weekly"} onChange={event => setEditing({
-            ...editing, everyOtherWeekFrom: event.target.value === "alternate" ? day : undefined,
+          <label>التكرار<select className={selectStyle} value={editing.onlyDay ? "once" : editing.everyOtherWeekFrom ? "alternate" : "weekly"} onChange={event => setEditing({
+            ...editing, onlyDay: event.target.value === "once" ? day : undefined, everyOtherWeekFrom: event.target.value === "alternate" ? day : undefined,
           })}>
-            <option value="weekly">كل أسبوع</option><option value="alternate">أسبوع آه وأسبوع لأ</option>
+            <option value="once">مرة واحدة</option><option value="weekly">كل أسبوع</option><option value="alternate">أسبوع آه وأسبوع لأ</option>
           </select></label>
+          {editing.onlyDay && <label>التاريخ<Input type="date" required value={editing.onlyDay} onChange={event => setEditing({ ...editing, onlyDay: event.target.value, weekday: plannerWeekday(event.target.value || day) })} /></label>}
           {editing.everyOtherWeekFrom && <label>أول حصة<Input type="date" required value={editing.everyOtherWeekFrom}
             onChange={event => setEditing({ ...editing, everyOtherWeekFrom: event.target.value || day })} /></label>}
           <label>نوع الموعد<select className={selectStyle} value={editing.subjectId ? "class" : "commitment"} onChange={event => {
@@ -247,6 +288,7 @@ export default function WeekPlanner() {
                 onClick={() => { setChosen(!arabic && next ? [next.id] : []); setAttending(attendanceKey); }}><Check /> حضرت الحصة</Button>}
               {!recorded.length && <Button size="sm" variant="outline" disabled={override.isPending}
                 onClick={() => override.mutate({ id: slot.id, day, active: false })}>إلغاء اليوم بس</Button>}
+              {!recorded.length && <Button size="sm" variant="outline" onClick={() => setPostponing(slot)}>تأجيل الحصة</Button>}
               <Button size="sm" variant="outline" onClick={() => { setEditing(slot); setAllowOverlap(false); }}>تعديل</Button>
               <Button size="sm" variant="ghost" disabled={remove.isPending} onClick={() => {
                 if (window.confirm("تشيل الميعاد المتكرر من جدول الأسبوع؟")) remove.mutate({ id: slot.id });
@@ -263,8 +305,8 @@ export default function WeekPlanner() {
         <ul className="space-y-2">{gaps.map(gap => <li key={gap.start} dir="ltr" className="rounded-lg bg-muted p-2 text-center text-sm">{formatClock(gap.start)} – {formatClock(gap.end)}</li>)}</ul>
       </div>
     </div>
-    {state.milestones.length > 0 && <div className="surface space-y-3 p-4">
-      <h3 className="font-bold">الورش والامتحانات ومعسكرات المراجعة</h3>
+    {<div className="surface space-y-3 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold">الورش والامتحانات ومعسكرات المراجعة</h3><Button onClick={() => setWorkshopOpen(true)}><Plus /> إضافة ورشة أو معسكر</Button></div>
       {state.milestones.map(item => <div key={item.id} className="flex flex-wrap items-center gap-2 rounded-lg border p-3">
         <div className="min-w-44 flex-1"><p className="font-bold">{item.title}</p><p className="text-sm text-muted-foreground">{item.day ? item.day + " · " + formatClock(item.start ?? "") : "بانتظار الموعد"}</p></div>
         <Button size="sm" variant="outline" onClick={() => setEditingMilestone(item.id)}>{item.eventId ? "تعديل الموعد" : "حدد الموعد"}</Button>

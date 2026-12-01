@@ -100,13 +100,13 @@ export default function Backlog({ compact = false }: { compact?: boolean }) {
     </p>}
     {!compact && waiting.length > 0 && <BacklogBudget lessons={waiting} />}
     {!compact && <>
-      {subjects.map(([id, title]) => <div key={id} className="space-y-2 rounded-xl border p-3">
-        <h3 className="font-bold">{title}</h3>
+      {subjects.map(([id, title]) => <details key={id} className="space-y-2 rounded-xl border p-3">
+        <summary className="cursor-pointer font-bold">{title} · {waiting.filter(row => row.subject.id === id).length} درس</summary>
         {waiting.filter(row => row.subject.id === id).map(row => <div key={row.lesson!.id} className="flex flex-wrap items-center gap-2">
           <span className="flex-1">{row.chapter?.title} · {row.lesson!.title} · {row.lesson!.estimatedMinutes} دقيقة</span>
           <Button size="sm" disabled={complete.isPending} onClick={() => complete.mutate({ lessonId: row.lesson!.id })}>خلصت</Button>
         </div>)}
-      </div>)}
+      </details>)}
       <Button variant="outline" onClick={() => setShowBulk(value => !value)}>اختار دروس من المكتمل</Button>
       {showBulk && <div className="space-y-2">
         <div className="max-h-72 space-y-1 overflow-auto">{lessons.filter(row => row.progress?.status === "completed").map(row => <label key={row.lesson!.id} className="block">
