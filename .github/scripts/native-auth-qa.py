@@ -38,6 +38,7 @@ def wait_home(seconds=60):
  global sleep_prompt_dismissed
  end=time.time()+seconds
  while time.time()<end:
+  if find("هتذاكر إيه من المتراكم النهارده؟"):raise RuntimeError("Daily plan requires a user choice; QA will not change the personal plan")
   if find("شوفت محاضرات الأونلاين اللي فاتتك؟"):raise RuntimeError("Account homework review requires user answers; QA will not invent them")
   if find("هسجّل بعدين"):
    shot("04-sleep-prompt");tap("هسجّل بعدين");sleep_prompt_dismissed=True

@@ -3,7 +3,8 @@ import {AppState,Modal,ScrollView,Text,View} from "react-native";
 import {SafeAreaView} from "react-native-safe-area-context";
 import type {inferRouterOutputs} from "@trpc/server";
 import type {AppRouter} from "../../server/routers";
-import {plannerToday} from "@shared/studyPlanner";
+import {DailyStudyPlan} from "./DailyStudyPlan";
+import {plannerToday,plannerWeekday} from "@shared/studyPlanner";
 import {sleepDuration} from "@shared/sleep";
 import {useMobileAuth} from "@/hooks/use-mobile-auth";
 import {useTheme} from "@/hooks/use-theme";
@@ -21,7 +22,7 @@ export function NativeStudyPrompts(){
  if(!authenticated||review.isPending||review.isError)return null;
  if(review.data?.length)return <HybridHomeworkPrompt key={review.data.map(e=>e.key).join("|")} entries={review.data}/>;
  if(planner.data&&!planner.data.sleepLogs?.[day]&&dismissed!==day)return <NativeSleepPrompt key={day} day={day} onClose={()=>setDismissed(day)}/>;
- return null;
+ return plannerWeekday(day)===5?null:<DailyStudyPlan key={day} automatic day={day}/>;
 }
 const clock=/^(?:[01]\d|2[0-3]):[0-5]\d$/;
 export function NativeSleepPrompt({day,onClose}:{day:string;onClose:()=>void}){
