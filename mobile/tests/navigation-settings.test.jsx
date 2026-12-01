@@ -1,0 +1,16 @@
+import React from "react";
+import {render,fireEvent,waitFor} from "@testing-library/react-native";
+import {ThemeProvider} from "../hooks/use-theme";
+import {NavigationSettings} from "../components/NavigationSettings";
+import {nativeMobileTabs} from "../lib/navigation";
+import {defaultMobileTabs} from "@shared/navigation";
+const mockSave=jest.fn(),mockInvalidate=jest.fn(()=>Promise.resolve()),mockPrefs={mobile:["/","/today","/lesson-sources","/study-video","/settings"],desktop:["/","/today","/settings"],welcomeTabSeen:true,libraryTabSeen:true,librarySectionsSeen:true,quranTabSeen:true};
+const mockUtils={planner:{list:{invalidate:mockInvalidate}}};
+jest.mock("../lib/trpc",()=>({trpc:{useUtils:()=>mockUtils,planner:{list:{useQuery:()=>({data:{navigation:mockPrefs},isLoading:false})},saveNavigation:{useMutation:()=>({mutateAsync:mockSave,isPending:false})}}}}));
+jest.mock("../hooks/use-theme",()=>({ThemeProvider:({children})=>children,useTheme:()=>({colors:{background:"#fff",surface:"#fff",foreground:"#222",border:"#ddd",primary:"#654",muted:"#777",primarySoft:"#eee"}})}));
+beforeEach(()=>{jest.clearAllMocks();mockSave.mockResolvedValue({})});
+test("tab mapping preserves saved order and ignores unknown or duplicate paths",()=>{expect(nativeMobileTabs({...mockPrefs,mobile:["/coins","/bad","/coins","/today"]}).map(t=>t.name)).toEqual(["nav-coins","today"]);expect(nativeMobileTabs({...mockPrefs,mobile:["/bad"]}).map(t=>t.path)).toEqual([...defaultMobileTabs])});
+test("tab edits require explicit save and preserve desktop preferences",async()=>{const s=render(<ThemeProvider><NavigationSettings/></ThemeProvider>);fireEvent.press(s.getByRole("button",{name:"أخّر الرئيسية"}));expect(mockSave).not.toHaveBeenCalled();fireEvent.press(s.getByText("حفظ الترتيب"));await waitFor(()=>expect(mockInvalidate).toHaveBeenCalled());expect(mockSave).toHaveBeenCalledWith({mobile:["/today","/","/lesson-sources","/study-video","/settings"],desktop:mockPrefs.desktop})});
+test("five mobile tabs cap additions, hiding allows replacement",async()=>{const s=render(<ThemeProvider><NavigationSettings/></ThemeProvider>);expect(s.queryByRole("button",{name:"أضف Coins"})).toBeNull();fireEvent.press(s.getByRole("button",{name:"اخفِ النهارده"}));fireEvent.press(s.getByRole("button",{name:"أضف Coins"}));fireEvent.press(s.getByText("حفظ الترتيب"));await waitFor(()=>expect(mockSave).toHaveBeenCalled());expect(mockSave.mock.calls[0][0].mobile).toEqual(["/","/lesson-sources","/study-video","/settings","/coins"])});
+test("failed save preserves draft order for retry",async()=>{mockSave.mockRejectedValueOnce(Error("offline"));const s=render(<ThemeProvider><NavigationSettings/></ThemeProvider>);fireEvent.press(s.getByRole("button",{name:"اخفِ النهارده"}));fireEvent.press(s.getByText("حفظ الترتيب"));await s.findByRole("alert");fireEvent.press(s.getByText("حفظ الترتيب"));await waitFor(()=>expect(mockSave).toHaveBeenCalledTimes(2));expect(mockSave.mock.calls[1][0].mobile).not.toContain("/today")});
+test("restoring defaults is a draft until saved",()=>{const s=render(<ThemeProvider><NavigationSettings/></ThemeProvider>);fireEvent.press(s.getByText("رجّع ترتيب الجهاز الافتراضي"));expect(mockSave).not.toHaveBeenCalled();fireEvent.press(s.getByText("حفظ الترتيب"));expect(mockSave).toHaveBeenCalledWith({mobile:[...defaultMobileTabs],desktop:mockPrefs.desktop})});

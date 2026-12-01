@@ -19,3 +19,7 @@ Read-only live check on 2026-12-01: there is backlog, last daily prompt is 2026-
 
 ## Remaining acceptance work
 Welcome is not signed off as complete. Navigation preferences, offline controls and full conditional device coverage remain. Today and the remaining pages in mobile/PARITY_REVIEW.md still require their page-by-page audit. No APK is published as complete parity.
+
+## Navigation preferences
+Ported the website navigation migration rules, explicit mobile/desktop ordering editor, hide/add/restore and retry-preserved drafts. Mobile tab destinations now follow the saved server preferences, with 18 route adapters and a five-tab limit. Component tests cover order, filtering, explicit save, preserved desktop preferences, replacement, failure/retry and restoring defaults. 58 component/domain tests pass; native typecheck passes with the unchanged server-only diagnostic. Android device validation remains required for these changes.
+Routing a tab does not establish content parity. In particular, the website /lesson-sources combines StudyWeekBuilder, StudyHistory, WeekPlanner and source cards. Native week/sources are still simpler separate screens and must be audited together at that page's gate. Offline controls remain pending for Welcome. No full-app download is published.

@@ -1,3 +1,4 @@
+import {NavigationSettings} from "@/components/NavigationSettings";
 import { ThemePicker } from "@/components/ThemePicker";
 import { useTheme } from "@/hooks/use-theme";
 import type { ThemeColors } from "@/constants/theme";
@@ -16,7 +17,7 @@ export default function Settings() {
   return <Page title="الإعدادات"><Card><Brand /><Text style={ui.text}>نفس حسابك وخطتك وإنجازاتك محفوظين على السيرفر.</Text><Text style={ui.muted}>الإصدار {updates.version}</Text></Card>
     <Action title="فحص تحديثات التطبيق" onPress={updates.check} />
     <Action title="تسجيل الخروج" onPress={() => Alert.alert("تسجيل الخروج", "هتحتاج كلمة المرور للدخول من جديد.", [{ text: "إلغاء", style: "cancel" }, { text: "خروج", onPress: () => { void signOut().then(() => router.replace("/login")); } }])} />
-    <ThemePicker /><SettingsTools />
+    <ThemePicker /><NavigationSettings /><SettingsTools />
 
   </Page>;
 }
