@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { splitStudyTimeAtMidnight, studyOverlapByDay, studyTimeWithSessions, totalStudyMinutes, type StudyTimeRow } from "../shared/studyTime";
 import { externalVideoDeadline, externalVideoWithElapsed, videoRemainderReward } from "../shared/videoTimer";
+import { continuousPlaybackGap, transitionStudyClock, studyClockSpans } from "../shared/studyClock";
 
 const start = new Date("2026-11-19T10:00:00Z");
 const at = (minute: number) => new Date(+start + minute * 60_000);
@@ -49,6 +50,19 @@ it("uses recorded playback time instead of seek position and respects focus paus
   expect(rows.find(row => row.kind === "video_block")?.minutes).toBe(30);
   expect(studyOverlapByDay(rows, day).get(day())).toBe(25);
   expect(totalStudyMinutes(rows, day)).toBe(55);
+});
+
+it("recovers a throttled heartbeat when video progress proves continuous playback", () => {
+  const clocks = { "video:3": { spans: [] as { start: number; end: number }[], openedAt: +at(0) } };
+  const elapsed = 120 * 60_000;
+  expect(continuousPlaybackGap(0, 7200, elapsed, 1)).toBe(true);
+  transitionStudyClock(clocks, "video:3", +at(120), +at(120));
+  const rows = studyTimeWithSessions([], [video(3, 0, 120, 120)], [], at(120), clocks);
+  expect(rows[0].minutes).toBe(120);
+  expect(studyClockSpans(clocks["video:3"], +at(120))).toHaveLength(1);
+  expect(continuousPlaybackGap(0, 7200, elapsed, 2)).toBe(false);
+  expect(continuousPlaybackGap(0, 9000, elapsed, 1)).toBe(false);
+  expect(continuousPlaybackGap(0, 0, elapsed, 1)).toBe(false);
 });
 
 it("splits a single playback across Cairo days", () => {

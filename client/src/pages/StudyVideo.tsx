@@ -190,7 +190,8 @@ function SubjectVideoSession({ subject, files, onSubject, autoPlay, initialTitle
   const trackedPosition = session && extensionPosition?.sessionId === session.id ? extensionPosition.seconds
     : session?.sourceMode === "external" ? session.lastPlaybackPosition ?? undefined : undefined;
   const automaticExternal = trackedPosition !== undefined && !session?.timerRunning;
-  const activeNow = session?.sourceMode === "embedded" ? Math.max(session.activeSeconds, videoPosition)
+  const activeNow = session?.sourceMode === "embedded" ? session.activeSeconds + (playing && session.lastPlaybackAt
+    ? Math.max(0, Math.floor((now - +new Date(session.lastPlaybackAt)) / 1000)) : 0)
     : session ? automaticExternal ? trackedPosition : externalVideoElapsed(session, now) : 0;
   const extensionPlaying = session?.id === extensionPosition?.sessionId && now - (extensionPosition?.playingAt ?? 0) < 15000;
   const sourceOptions = (savedSources.data ?? []).filter(source => source.active && source.url && safeStudyUrl(source.url))

@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import { transitionStudyClock, videoHeartbeatTimeout, type StudySpan } from "../shared/studyClock.js";
+import { continuousPlaybackGap, studyClockSpans, transitionStudyClock, videoHeartbeatTimeout, type StudySpan } from "../shared/studyClock.js";
 import { splitStudyTimeAtMidnight, studyOverlapByDay, studyTimeWithSessions, totalStudyMinutes } from "../shared/studyTime.js";
 import { addBreakTime } from "../shared/studyBreak.js";
 import { externalVideoDeadline, externalVideoElapsed, externalVideoWithElapsed, videoBlockSeconds, videoRemainderReward } from "../shared/videoTimer.js";
@@ -860,7 +860,7 @@ export async function listVideoSessions(userId: number) { const db = await datab
 export async function createVideoNote(userId: number, input: { sessionId: number; title: string; content: string; timestampSeconds?: number }) { const db = await database(); const session = await db.select({ id: studyVideoSessions.id }).from(studyVideoSessions).where(and(eq(studyVideoSessions.id, input.sessionId), eq(studyVideoSessions.userId, userId))).limit(1); if (!session[0]) throw new Error("جلسة الفيديو غير موجودة."); await db.insert(videoNotes).values({ userId, sessionId: input.sessionId, title: input.title, content: input.content, timestampSeconds: input.timestampSeconds ?? null }); }
 export async function updateVideoNote(userId: number, noteId: number, input: { title: string; content: string; timestampSeconds?: number }) { const db = await database(); const result = await db.update(videoNotes).set({ title: input.title, content: input.content, timestampSeconds: input.timestampSeconds ?? null }).where(and(eq(videoNotes.id, noteId), eq(videoNotes.userId, userId))); if (!result) throw new Error("الملاحظة غير موجودة."); }
 export async function deleteVideoNote(userId: number, noteId: number) { const db = await database(); return db.delete(videoNotes).where(and(eq(videoNotes.id, noteId), eq(videoNotes.userId, userId))); }
-export async function trackVideoPlayback(userId: number, sessionId: number, input: { active: boolean; playbackPosition?: number; external?: boolean; detectedTitle?: string; pageTitle?: string }) {
+export async function trackVideoPlayback(userId: number, sessionId: number, input: { active: boolean; playbackPosition?: number; playbackRate?: number; external?: boolean; detectedTitle?: string; pageTitle?: string }) {
   const db = await database();
   const result = await db.transaction(async tx => {
     await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for("update");
@@ -873,17 +873,25 @@ export async function trackVideoPlayback(userId: number, sessionId: number, inpu
     const now = new Date();
     if (input.active && !item.lastPlaybackAt) await changeStudyBreak(tx, userId, now);
     const position = Math.max(0, Math.floor(input.playbackPosition ?? item.lastPlaybackPosition ?? 0));
-    const activeSeconds = Math.max(item.activeSeconds, position);
-    const completedBlocks = Math.floor(activeSeconds / 2700);
-    const blockCompleted = completedBlocks > item.completedBlocks;
-    const phase = blockCompleted ? "break" as const : "watching" as const;
     const previousBeat = item.lastPlaybackAt ? +item.lastPlaybackAt : undefined;
     const stale = previousBeat !== undefined && +now - previousBeat > videoHeartbeatTimeout;
-    const watching = input.active && !blockCompleted;
-    if (stale || watching !== (previousBeat !== undefined)) {
-      const end = stale ? previousBeat : +now;
-      await writeStudyClock(tx, userId, "video:" + item.id, end, watching ? +now : undefined, videoLegacySpan(item, end));
+    const continuous = !input.external && input.active && stale && continuousPlaybackGap(
+      item.lastPlaybackPosition, position, +now - previousBeat!, input.playbackRate ?? 1);
+    if (stale || input.active !== (previousBeat !== undefined)) {
+      const end = stale && !continuous ? previousBeat! : +now;
+      await writeStudyClock(tx, userId, "video:" + item.id, end, input.active ? +now : undefined, videoLegacySpan(item, end));
     }
+    // The media position is a bookmark, not the number of seconds studied.
+    // Use the recorded wall-clock spans for embedded playback and its rewards.
+    const planner = input.external ? undefined : await lockedPlanner(tx, userId);
+    const clock = planner?.studyClocks?.["video:" + item.id];
+    const actualSeconds = clock ? Math.floor(studyClockSpans(clock, +now).reduce((sum, span) =>
+      sum + Math.max(0, span.end - span.start), 0) / 1000) : 0;
+    const activeSeconds = input.external ? Math.max(item.activeSeconds, position) : actualSeconds;
+    const completedBlocks = Math.max(item.completedBlocks, Math.floor(activeSeconds / videoBlockSeconds));
+    const blockCompleted = completedBlocks > item.completedBlocks;
+    const phase = blockCompleted ? "break" as const : "watching" as const;
+    if (blockCompleted && input.active) await writeStudyClock(tx, userId, "video:" + item.id, +now);
     const changes = {
       activeSeconds, completedBlocks, phase, ...(input.external ? { timerRunning: false } : {}),
       breakEndsAt: blockCompleted ? new Date(+now + 15 * 60_000) : null,
