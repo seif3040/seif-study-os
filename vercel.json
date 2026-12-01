@@ -1,6 +1,6 @@
 {
   "framework": "vite",
-  "buildCommand": "pnpm exec vite build",
+  "buildCommand": "node pdf-tools/build.mjs && pnpm exec vite build",
   "outputDirectory": "dist/public",
   "rewrites": [
     {
@@ -12,7 +12,7 @@
       "destination": "/api/index?__seif_storage_path=:path*"
     },
     {
-      "source": "/((?!api/|manus-storage/|assets/|__manus__/|manifest[.]webmanifest$|study-logo[.]svg$|study-icon-[0-9]+[.]png$|study-worker[.]js$|study-offline[.]html$|study-offline[.]js$|study-offline[.]css$|study-offline-core[.]js$|study-theme[.]css$|study-theme[.]js$).*)",
+      "source": "/((?!api/|manus-storage/|assets/|cmaps/|standard_fonts/|pdf-editor[.]html$|pdf-editor[.]js$|pdf[.]worker[.]mjs$|__manus__/|manifest[.]webmanifest$|study-logo[.]svg$|study-icon-[0-9]+[.]png$|study-worker[.]js$|study-offline[.]html$|study-offline[.]js$|study-offline[.]css$|study-offline-core[.]js$|study-theme[.]css$|study-theme[.]js$).*)",
       "destination": "/index.html"
     }
   ]

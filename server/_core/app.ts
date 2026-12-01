@@ -1,3 +1,4 @@
+import { registerOfflineRoutes } from "../offlineRoutes.js";
 import express from "express";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { registerOAuthRoutes } from "./oauth.js";
@@ -12,6 +13,7 @@ export function createApp() {
   // Configure body parser with larger size limit for file uploads
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
+  app.use("/api", (_req, res, next) => { res.setHeader("Cache-Control", "private, no-store"); next(); });
   registerStorageProxy(app);
   registerOAuthRoutes(app);
   registerPrivateAuthRoutes(app);
@@ -34,6 +36,7 @@ export function createApp() {
       return res.status(500).json({ error: "Could not load subject analytics" });
     }
   });
+  registerOfflineRoutes(app);
   // tRPC API
   app.use(
     "/api/trpc",

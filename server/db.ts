@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { transitionStudyClock, videoHeartbeatTimeout, type StudySpan } from "../shared/studyClock.js";
 import { splitStudyTimeAtMidnight, studyOverlapByDay, studyTimeWithSessions, totalStudyMinutes } from "../shared/studyTime.js";
 import { addBreakTime } from "../shared/studyBreak.js";
@@ -33,9 +34,21 @@ import { decideCompletion, decideRewardPurchase, deriveFallbackComprehension, se
 import { classifyStudySource, safeStudyUrl } from "../client/src/lib/videoSources.js";
 
 let _db: ReturnType<typeof drizzle> | null = null;
+const databaseScope = new AsyncLocalStorage<ReturnType<typeof drizzle>>();
+export function withDatabase<T>(tx: unknown, run: () => Promise<T>) {
+  const scoped = new Proxy(tx as ReturnType<typeof drizzle>, {
+    get(target, key, receiver) {
+      if (key === "transaction") return async (callback: (nested: typeof tx) => Promise<unknown>) => callback(tx);
+      return Reflect.get(target, key, receiver);
+    },
+  });
+  return databaseScope.run(scoped, run);
+}
 const DAY_MS = 86_400_000;
 
 export async function getDb() {
+  const scoped = databaseScope.getStore();
+  if (scoped) return scoped;
   if (!_db && process.env.DATABASE_URL) {
     _db = drizzle(process.env.DATABASE_URL);
   }

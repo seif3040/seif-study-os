@@ -1,0 +1,14 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ملزمة المذاكرة</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#14251e;color:#eef8f1;font:14px Arial,sans-serif}header{position:sticky;top:0;z-index:3;background:#1d3228;padding:10px;border-bottom:1px solid #405b49}.toolbar{display:flex;gap:7px;flex-wrap:wrap;align-items:center}button,select,input,.pick{font:inherit;border:1px solid #57735d;border-radius:7px;padding:7px;background:#243e30;color:#f2f8f4}button,.pick{cursor:pointer}button:disabled{opacity:.5}.pick{background:#bff56b;color:#13271b;position:relative}.pick input{position:absolute;opacity:0;width:1px;height:1px}#status{font-size:12px;margin:8px 0 0}#tools{margin-top:8px}#text{width:180px}#page-number{width:65px}#sheet{position:relative;margin:12px auto;width:calc(100% - 24px);max-width:1400px;background:white}canvas{position:absolute;inset:0;width:100%;height:100%}#ink{touch-action:none;cursor:crosshair}#color{padding:2px;width:36px;height:34px}#download{background:#bff56b;color:#13271b}[hidden]{display:none!important}.hint{padding:12px;color:#b9cebf;font-size:12px}
+</style>
+<header><div class="toolbar"><label class="pick">افتح PDF من جهازي<input type="file" id="file" accept="application/pdf,.pdf"></label><button id="download">تنزيل النسخة المعدّلة</button></div>
+<div id="tools" hidden><div class="toolbar">
+<select id="tool" aria-label="أداة التعليم"><option value="pen">قلم</option><option value="highlight">تظليل</option><option value="text">ملاحظة نصية</option><option value="erase">ممحاة</option></select>
+<input id="color" type="color" value="#e6ac15" aria-label="لون التعليم"><select id="width" aria-label="سمك القلم"><option>2</option><option selected>4</option><option>8</option><option>12</option></select><input id="text" hidden placeholder="اكتب ملاحظتك ثم اضغط على الصفحة" maxlength="300"><button id="undo">تراجع</button>
+<button id="previous">السابقة</button><input id="page-number" type="number" min="1" value="1" aria-label="رقم الصفحة"><span id="pages"></span><button id="next">التالية</button>
+<select id="zoom" aria-label="دقة العرض"><option value="1">عادي</option><option value="1.3" selected>واضح</option><option value="2">عالي الدقة</option></select>
+</div></div><p id="status" role="status">اختار ملف PDF. الملف والتعديلات محفوظين على الجهاز.</p></header>
+<div id="sheet" hidden><canvas id="page"></canvas><canvas id="ink" aria-label="صفحة PDF للتعليم"></canvas></div>
+<p class="hint">ملفاتك بتفضل على الجهاز. نزّل النسخة المعدّلة لحفظ التعليمات داخل صفحات PDF.</p>
+<script type="module" src="./pdf-editor.js"></script></html>

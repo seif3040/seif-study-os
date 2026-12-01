@@ -16,7 +16,7 @@ it("opens and closes the PDF workspace without replacing the playing video", asy
   const host = document.getElementById("seif-study-pdf-workspace")!;
   expect(host).not.toBeNull();
   expect(document.documentElement.classList.contains("seif-pdf-layout")).toBe(true);
-  expect(host.shadowRoot?.querySelector("iframe")?.src).toContain("pdf-workspace.html");
+  expect(host.shadowRoot?.querySelector("iframe")?.src).toContain("pdf-editor.html");
   expect(document.getElementById("lesson")).toBe(player);
   const buttons = host.shadowRoot!.querySelectorAll<HTMLButtonElement>("button");
   buttons[1].click();

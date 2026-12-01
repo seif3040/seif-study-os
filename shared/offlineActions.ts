@@ -1,0 +1,15 @@
+export const offlineActions = new Set([
+  "tasks.create", "tasks.update", "tasks.complete", "tasks.reopen", "tasks.delete", "tasks.syncCompletion",
+  "studyPlan.createSubject", "studyPlan.updateSubject", "studyPlan.deleteSubject", "studyPlan.createChapter",
+  "studyPlan.updateChapter", "studyPlan.deleteChapter", "studyPlan.createLesson", "studyPlan.updateLesson",
+  "studyPlan.deleteLesson", "studyPlan.updateProgress", "studyPlan.complete", "studyPlan.review", "studyPlan.syncCompletion",
+  "planner.hours", "planner.saveSlot", "planner.removeSlot", "planner.overrideSlot", "planner.teacherNext",
+  "planner.saveStudy", "planner.finishStudy", "planner.reopenStudy", "planner.removeStudy", "planner.markBacklog",
+  "planner.saveStudyResource", "planner.assessmentStatus", "planner.createWorkshop", "planner.postponeClass",
+  "planner.schedule", "planner.finishYearReview", "planner.chooseBacklogSubject",
+  "lessonSources.create", "lessonSources.update", "lessonSources.delete",
+  "habits.create", "habits.update", "habits.delete", "habits.check",
+  "goals.create", "goals.updateProgress", "goals.delete",
+  "exams.create", "exams.update", "exams.archive", "calendar.create",
+  "dashboard.saveWeeklyStudy",
+]);

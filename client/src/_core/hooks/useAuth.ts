@@ -1,3 +1,5 @@
+import { clearOfflineIdentity } from "@/lib/offlineClient";
+import { useQueryClient } from "@tanstack/react-query";
 import { startLogin } from "@/const";
 import { trpc } from "@/lib/trpc";
 import { TRPCClientError } from "@trpc/client";
@@ -15,6 +17,7 @@ export function useAuth(options?: UseAuthOptions) {
   // desync it from an in-flight login's `state`.
   const { redirectOnUnauthenticated = false, redirectPath } = options ?? {};
   const utils = trpc.useUtils();
+  const queryClient = useQueryClient();
 
   const meQuery = trpc.auth.me.useQuery(undefined, {
     retry: false,
@@ -45,10 +48,13 @@ export function useAuth(options?: UseAuthOptions) {
       try {
         sessionStorage.removeItem("manus-cookie");
       } catch {}
-      utils.auth.me.setData(undefined, null);
-      await utils.auth.me.invalidate();
+      await window.StudyOffline?.forget().catch(() => {});
+      clearOfflineIdentity();
+      localStorage.removeItem("manus-runtime-user-info");
+      queryClient.clear();
+      window.location.assign("/");
     }
-  }, [logoutMutation, utils]);
+  }, [logoutMutation, utils, queryClient]);
 
   const state = useMemo(() => {
     localStorage.setItem(

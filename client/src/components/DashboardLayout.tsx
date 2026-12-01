@@ -1,3 +1,4 @@
+import FullOfflineStatus from "@/components/FullOfflineStatus";
 import DownloadApp from "@/components/DownloadApp";
 import { PlatformWorkspaceProvider } from "@/components/PlatformWorkspace";
 import ExtensionStudySync from "@/components/ExtensionStudySync";
@@ -27,11 +28,43 @@ import { useState } from "react";
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { loading, user } = useAuth();
   if (loading || !user) return <SignInGate />;
-  return <TodayLayoutProvider key={user.id} ownerId={user.id}><PlatformWorkspaceProvider><StudyNavigation>{children}<StudyPrompts key={user.id} /><ActivityPoints /><ExtensionStudySync /><StudyAlerts ownerId={user.id} /></StudyNavigation></PlatformWorkspaceProvider></TodayLayoutProvider>;
+  return <TodayLayoutProvider key={user.id} ownerId={user.id}><PlatformWorkspaceProvider><StudyNavigation><FullOfflineStatus />{children}<StudyPrompts key={user.id} /><ActivityPoints /><ExtensionStudySync /><StudyAlerts ownerId={user.id} /></StudyNavigation></PlatformWorkspaceProvider></TodayLayoutProvider>;
 }
 
-function SignInGate() { const [password, setPassword] = useState(""); const [busy, setBusy] = useState(false); const signIn = async () => { setBusy(true); try { const response = await fetch("/api/private-auth/sign-in", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ email: "seif94803@gmail.com", password }) }); const result = await response.json() as { success?: boolean; message?: string }; if (!response.ok || !result.success) { toast.error(result.message ?? "تعذّر تسجيل الدخول."); return; } window.location.reload(); } catch { toast.error("تعذّر الاتصال بخدمة تسجيل الدخول."); } finally { setBusy(false); } }; return <div className="app-shell flex min-h-screen items-center justify-center p-5"><div className="surface w-full max-w-md p-8 text-center"><div className="mb-5 flex justify-center"><DownloadApp /></div><img src="/study-logo.svg" alt="" className="mx-auto mb-5 size-16 rounded-2xl" /><h1 className="text-2xl font-bold">Seif Study OS</h1><p className="mt-2 text-sm leading-6 text-muted-foreground">حساب شخصي خاص لحفظ خطة مذاكرتك، إنجازاتك، وCoins بأمان.</p><div className="mt-6 space-y-3 text-right"><label className="block text-sm font-semibold">البريد</label><Input dir="ltr" value="seif94803@gmail.com" readOnly aria-label="البريد المسموح له" /><label className="block text-sm font-semibold">كلمة المرور</label><Input dir="ltr" type="password" value={password} onChange={event => setPassword(event.target.value)} onKeyDown={event => event.key === "Enter" && signIn()} placeholder="أدخل كلمة المرور" autoComplete="current-password" /></div><Button disabled={!password || busy} onClick={signIn} className="mt-6 w-full">{busy ? "جارٍ التحقق…" : "تسجيل الدخول"}</Button></div></div>; }
-
+function SignInGate() {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function signIn(event: React.FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    try {
+      const response = await fetch("/api/private-auth/sign-in", {
+        method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include",
+        body: JSON.stringify({ email, password }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) { toast.error(result.message ?? "تعذّر تسجيل الدخول."); return; }
+      localStorage.removeItem("seif-local-signed-out");
+      await window.StudyOffline?.forget();
+      window.location.reload();
+    } catch { toast.error("تعذّر الاتصال بخدمة تسجيل الدخول."); }
+    finally { setBusy(false); }
+  }
+  return <div className="app-shell flex min-h-screen items-center justify-center p-5">
+    <form onSubmit={signIn} className="surface w-full max-w-md p-8">
+      <div className="mb-5 flex justify-center"><DownloadApp /></div>
+      <img src="/study-logo.svg" alt="" className="mx-auto mb-5 size-16 rounded-2xl" />
+      <h1 className="text-center text-2xl font-bold">Seif Study OS</h1>
+      <p className="mt-2 text-center text-sm text-muted-foreground">سجّل دخولك لحسابك وخطة مذاكرتك.</p>
+      <div className="mt-6 space-y-3">
+        <label className="grid gap-1 text-sm">البريد الإلكتروني<Input type="email" dir="ltr" required autoComplete="username" value={email} onChange={event => setEmail(event.target.value)} /></label>
+        <label className="grid gap-1 text-sm">كلمة المرور<Input type="password" dir="ltr" required autoComplete="current-password" value={password} onChange={event => setPassword(event.target.value)} /></label>
+      </div>
+      <Button disabled={!email.trim() || !password || busy} className="mt-6 w-full">{busy ? "جارٍ التحقق…" : "تسجيل الدخول"}</Button>
+    </form>
+  </div>;
+}
 function StudySidebarToggle() {
   const { toggleSidebar, open, openMobile, isMobile } = useSidebar();
   const expanded = isMobile ? openMobile : open;

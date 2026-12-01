@@ -7,7 +7,9 @@ export const privateOwnerEmail = (process.env.PRIVATE_OWNER_EMAIL ?? "").trim().
 export const privateOwnerOpenId = `private-owner:${privateOwnerEmail}`;
 
 function signingKey() {
-  return createHash("sha256").update(process.env.JWT_SECRET || process.env.PRIVATE_LOGIN_PASSWORD || "unconfigured").digest();
+  const secret = process.env.JWT_SECRET || process.env.PRIVATE_LOGIN_PASSWORD;
+  if (!secret || secret.length < 12) throw new Error("Session signing is not configured");
+  return createHash("sha256").update(secret).digest();
 }
 
 function digest(value: string) {
@@ -21,10 +23,10 @@ export function validPrivateCredentials(email: string, password: string) {
   return emailMatches && timingSafeEqual(digest(password), digest(configuredPassword));
 }
 
-export async function createPrivateSession() {
-  return new SignJWT({ scope: "private-owner" })
+export async function createPrivateSession(openId = privateOwnerOpenId) {
+  return new SignJWT({ scope: openId === privateOwnerOpenId ? "private-owner" : "private-user" })
     .setProtectedHeader({ alg: "HS256" })
-    .setSubject(privateOwnerOpenId)
+    .setSubject(openId)
     .setIssuedAt()
     .setExpirationTime("14d")
     .sign(signingKey());
@@ -33,8 +35,9 @@ export async function createPrivateSession() {
 async function readPrivateSessionToken(token: string | undefined) {
   if (!token) return null;
   try {
-    const { payload } = await jwtVerify(token, signingKey());
-    return payload.sub === privateOwnerOpenId && payload.scope === "private-owner" ? privateOwnerOpenId : null;
+    const { payload } = await jwtVerify(token, signingKey(), { algorithms: ["HS256"] });
+    if (payload.sub === privateOwnerOpenId && payload.scope === "private-owner") return privateOwnerOpenId;
+    return payload.scope === "private-user" && /^private-user:[a-f0-9-]{36}$/.test(payload.sub ?? "") ? payload.sub! : null;
   } catch {
     return null;
   }
@@ -43,7 +46,7 @@ async function readPrivateSessionToken(token: string | undefined) {
 export async function readPrivateSession(cookieHeader: string | undefined, authorizationHeader?: string) {
   const cookieToken = parse(cookieHeader ?? "")[PRIVATE_SESSION_COOKIE];
   const bearerToken = authorizationHeader?.match(/^Bearer\s+(.+)$/i)?.[1];
-  return readPrivateSessionToken(bearerToken ?? cookieToken);
+  return (await readPrivateSessionToken(cookieToken)) ?? readPrivateSessionToken(bearerToken);
 }
 export async function createExtensionVideoEndToken(userId: number, sessionId: number) {
   if (!(process.env.JWT_SECRET || process.env.PRIVATE_LOGIN_PASSWORD)) {

@@ -4,6 +4,8 @@ const status = document.getElementById("pdf-status");
 const remove = document.getElementById("pdf-remove");
 const openTab = document.getElementById("pdf-tab");
 const channel = new BroadcastChannel("seif-study-pdf");
+let owner = (await chrome.storage.local.get("account-owner"))["account-owner"] ?? "unlinked";
+const storageKey = () => "pdf:" + owner;
 let currentUrl;
 const db = await new Promise((resolve, reject) => {
   const request = indexedDB.open("seif-study-files", 1);
@@ -15,7 +17,7 @@ const db = await new Promise((resolve, reject) => {
 async function readSaved() {
   if (!db) return;
   const saved = await new Promise((resolve, reject) => {
-    const request = db.transaction("files").objectStore("files").get("pdf");
+    const request = db.transaction("files").objectStore("files").get(storageKey());
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
   });
@@ -27,16 +29,16 @@ async function readSaved() {
   openTab.hidden = !saved;
   if (!saved) { status.textContent = "اختار PDF من جهازك. الملف محفوظ محليًا في الإضافة."; return; }
   currentUrl = URL.createObjectURL(saved.blob);
-  viewer.src = currentUrl + "#toolbar=1";
-  openTab.href = currentUrl;
+  viewer.src = chrome.runtime.getURL("pdf-editor.html");
+  openTab.href = chrome.runtime.getURL("pdf-editor.html");
   status.textContent = saved.name;
 }
 function save(value) {
   if (!db) return Promise.reject(new Error("storage"));
   return new Promise((resolve, reject) => {
     const tx = db.transaction("files", "readwrite");
-    if (value) tx.objectStore("files").put(value, "pdf");
-    else tx.objectStore("files").delete("pdf");
+    if (value) tx.objectStore("files").put(value, storageKey());
+    else tx.objectStore("files").delete(storageKey());
     tx.oncomplete = resolve;
     tx.onerror = () => reject(tx.error);
     tx.onabort = () => reject(tx.error);
@@ -57,6 +59,11 @@ remove.addEventListener("click", async () => {
   catch { status.textContent = "تعذّر إزالة الملف."; }
 });
 channel.onmessage = () => { void readSaved().catch(() => { status.textContent = "تعذّر فتح الملف المحفوظ."; }); };
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== "local" || !changes["account-owner"]) return;
+  owner = changes["account-owner"].newValue ?? "unlinked";
+  void readSaved().catch(() => { status.textContent = "تعذّر فتح ملف الحساب الحالي."; });
+});
 window.addEventListener("pagehide", () => { if (currentUrl) URL.revokeObjectURL(currentUrl); channel.close(); });
 if (db) await readSaved().catch(() => { status.textContent = "تعذّر فتح الملف المحفوظ."; });
 else status.textContent = "مساحة تخزين الملفات مش متاحة في المتصفح.";

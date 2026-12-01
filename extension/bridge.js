@@ -22,10 +22,10 @@
   let scheduled = false;
   window.addEventListener("message", event => {
     if (event.source !== window || event.origin !== origin || typeof event.data?.id !== "string") return;
-    const { type, url, id, list, status } = event.data;
+    const { type, url, id, list, status, ownerId } = event.data;
     if (type === "seif-study-extension:subscribe") {
       subscription = id;
-      void latest(id).catch(() => {});
+      void chrome.runtime.sendMessage({ type: "account", ownerId }).then(() => latest(id)).catch(() => {});
     } else if (type === "seif-study-extension:status" && id === subscription) {
       void chrome.runtime.sendMessage({ type: "sync-status", url, status }).catch(() => {});
     } else if (type === "seif-study-extension:unsubscribe") {

@@ -1,3 +1,4 @@
+import AccountSettings from "@/components/AccountSettings";
 import DownloadApp from "@/components/DownloadApp";
 import { useAuth } from "@/_core/hooks/useAuth";
 import NavigationSettings from "@/components/NavigationSettings";
@@ -33,6 +34,7 @@ export default function Settings() {
       <div className="min-w-0"><h2 className="text-lg font-bold">تطبيق أندرويد</h2><p className="text-sm text-muted-foreground">نزّل سيف ستودي على موبايلك.</p></div>
       <DownloadApp />
     </section>
+    {isAdmin && <AccountSettings />}
     <ThemePicker />
     {isAdmin && <section className="surface space-y-2 p-5">
       <h2 className="text-lg font-bold">مكافأة فيديو المذاكرة</h2>

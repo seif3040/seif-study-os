@@ -106,6 +106,20 @@ async function handle(message, sender) {
   if (!message || !sender.url) return null;
   const extensionPage = sender.url === chrome.runtime.getURL("popup.html");
   const studySite = new URL(sender.url).origin === site;
+  if (studySite && message.type === "account") {
+    const ownerId = message.ownerId;
+    if (!Number.isSafeInteger(ownerId) || ownerId <= 0) return null;
+    const all = await chrome.storage.local.get(null);
+    const previous = all["account-owner"];
+    if (previous === ownerId) return true;
+    const ownedKeys = Object.keys(all).filter(key => key.startsWith("lesson:") || key.startsWith("sync:"));
+    if (Number.isSafeInteger(previous) && previous > 0) {
+      await chrome.storage.local.set({ ["account-cache:" + previous]: Object.fromEntries(ownedKeys.map(key => [key, all[key]])) });
+    }
+    if (ownedKeys.length) await chrome.storage.local.remove(ownedKeys);
+    await chrome.storage.local.set({ "account-owner": ownerId, ...(all["account-cache:" + ownerId] ?? {}) });
+    return true;
+  }
   if (studySite && message.type === "activities") {
     if (Number.isInteger(sender.tab?.id)) {
       const key = studyTabKey(sender.tab.id);

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useAuth } from "@/_core/hooks/useAuth";
 import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { videoSubject, videoSubjectNames, type VideoSubject } from "@shared/lessonSources";
@@ -33,6 +34,7 @@ function platformHost(value: string) {
 }
 
 export default function ExtensionStudySync() {
+  const { user } = useAuth();
   const sources = trpc.lessonSources.list.useQuery();
   const utils = trpc.useUtils();
   const [ambiguous, setAmbiguous] = useState<{ activity: Activity; choices: Choice[] }>();
@@ -226,7 +228,7 @@ export default function ExtensionStudySync() {
     }
 
     function subscribe() {
-      window.postMessage({ type: "seif-study-extension:subscribe", id }, origin);
+      window.postMessage({ type: "seif-study-extension:subscribe", id, ownerId: user?.id }, origin);
     }
     window.addEventListener("message", receive);
     window.addEventListener("focus", subscribe);
@@ -239,7 +241,7 @@ export default function ExtensionStudySync() {
       window.clearInterval(retry);
       window.postMessage({ type: "seif-study-extension:unsubscribe", id }, origin);
     };
-  }, [sources.data, utils]);
+  }, [sources.data, utils, user?.id]);
 
   if (ambiguous) return <div className="surface fixed bottom-4 left-4 z-40 max-w-sm space-y-2 p-3">
     <p className="text-sm font-semibold">المنصة دي لأكتر من مادة. بتذاكر إيه؟</p>

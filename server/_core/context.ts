@@ -15,15 +15,15 @@ export async function createContext(
 ): Promise<TrpcContext> {
   let user: User | null = null;
 
-  try {
+  const privateId = await readPrivateSession(opts.req.headers.cookie, opts.req.headers.authorization);
+  if (privateId) user = await getUserByOpenId(privateId) ?? null;
+  if (!privateId) try {
     const oauthUser = await sdk.authenticateRequest(opts.req);
     user = oauthUser?.email?.trim().toLowerCase() === privateOwnerEmail ? oauthUser : null;
   } catch {
     user = null;
   }
-  if (!user && await readPrivateSession(opts.req.headers.cookie, opts.req.headers.authorization)) {
-    user = await getUserByOpenId(privateOwnerOpenId) ?? null;
-  }
+
 
   return {
     req: opts.req,

@@ -1,4 +1,5 @@
-import { createExtensionVideoEndToken, readExtensionVideoEndToken } from "./privateAuth.js";
+import { createPrivateAccount } from "./privateAccounts.js";
+import { PRIVATE_SESSION_COOKIE, createExtensionVideoEndToken, readExtensionVideoEndToken } from "./privateAuth.js";
 import { invokeLLM } from "./_core/llm.js";
 import { dailyQuranVerse } from "./dailyQuran.js";
 import { defaultDesktopTabs } from "../shared/navigation.js";
@@ -60,6 +61,16 @@ const dailyPlanInput = z.object({
 });
 
 export const appRouter = router({
+  accounts: router({
+    create: adminProcedure.input(z.object({
+      email: z.string().trim().email().max(320),
+      password: z.string().min(12).max(256),
+      name: z.string().trim().min(1).max(100),
+    })).mutation(async ({ input }) => {
+      try { return await createPrivateAccount(input); }
+      catch { throw new TRPCError({ code: "BAD_REQUEST", message: "تعذّر إنشاء الحساب. تأكد إن الإيميل جديد وحاول تاني." }); }
+    }),
+  }),
   system: systemRouter,
   prayers: router({
     setNafl: protectedProcedure.input(z.object({ day: z.string().date(), name: z.enum(nawafil), done: z.boolean() }))
@@ -71,7 +82,7 @@ export const appRouter = router({
   }),
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
-    logout: publicProcedure.mutation(({ ctx }) => { ctx.res.clearCookie(COOKIE_NAME, { ...getSessionCookieOptions(ctx.req), maxAge: -1 }); return { success: true } as const; }),
+    logout: publicProcedure.mutation(({ ctx }) => { ctx.res.clearCookie(PRIVATE_SESSION_COOKIE, { ...getSessionCookieOptions(ctx.req), maxAge: -1 }); ctx.res.clearCookie(COOKIE_NAME, { ...getSessionCookieOptions(ctx.req), maxAge: -1 }); return { success: true } as const; }),
   }),
   workspaceSearch: protectedProcedure.input(z.object({ query: z.string().trim().min(2).max(100) }))
     .query(({ ctx, input }) => db.searchWorkspaceTitles(ctx.user.id, input.query)),

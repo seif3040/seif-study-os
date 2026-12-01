@@ -12,7 +12,7 @@
   const full = document.createElement("button"); full.textContent = "ملء الشاشة · الفيديو والـPDF";
   const close = document.createElement("button"); close.textContent = "إغلاق مساحة PDF";
   const frame = document.createElement("iframe"); frame.title = "ملزمة المذاكرة المحلية";
-  frame.src = chrome.runtime.getURL("pdf-workspace.html");
+  frame.src = chrome.runtime.getURL("pdf-editor.html");
   const help = document.createElement("small");
   help.textContent = "لو المنصة منعت العرض الداخلي، افتح الـPDF من لوحة الإضافة.";
   header.append(title, full, close);

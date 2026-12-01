@@ -1,3 +1,4 @@
+import { authenticatePrivateAccount } from "./privateAccounts.js";
 import type { Express } from "express";
 import { getUserByOpenId, upsertUser } from "./db.js";
 import { createPrivateSession, PRIVATE_SESSION_COOKIE, privateOwnerEmail, privateOwnerOpenId, readPrivateSession, validPrivateCredentials } from "./privateAuth.js";
@@ -13,23 +14,34 @@ async function ensurePrivateOwner() {
 }
 
 export function registerPrivateAuthRoutes(app: Express) {
+  const attempts = new Map<string, { count: number; until: number }>();
   app.post("/api/private-auth/sign-in", async (req, res) => {
     const { email, password } = req.body as { email?: string; password?: string };
-    if (typeof email !== "string" || typeof password !== "string" || !validPrivateCredentials(email, password)) {
-      res.status(401).json({ success: false, message: "بيانات الدخول غير صحيحة." });
-      return;
+    if (typeof email !== "string" || typeof password !== "string" || email.length > 320 || password.length > 256) {
+      res.status(401).json({ success: false, message: "بيانات الدخول غير صحيحة." }); return;
     }
-    const user = await ensurePrivateOwner();
-    if (!user) { res.status(500).json({ success: false, message: "تعذّر تجهيز الحساب الخاص." }); return; }
-    const sessionToken = await createPrivateSession();
+    const key = (req.ip ?? "") + ":" + email.trim().toLowerCase();
+    const previous = attempts.get(key);
+    const limit = previous && previous.until > Date.now() ? previous : { count: 0, until: Date.now() + 900000 };
+    if (limit.count >= 10) { res.status(429).json({ success: false, message: "محاولات كتير. جرّب بعد ربع ساعة." }); return; }
+    limit.count++; attempts.set(key, limit);
+    if (attempts.size > 10000) for (const [entry, value] of Array.from(attempts.entries())) if (value.until < Date.now()) attempts.delete(entry);
+    try {
+      const user = validPrivateCredentials(email, password) ? await ensurePrivateOwner()
+        : email.trim().toLowerCase() === privateOwnerEmail ? null : await authenticatePrivateAccount(email, password);
+      if (!user) { res.status(401).json({ success: false, message: "بيانات الدخول غير صحيحة." }); return; }
+      attempts.delete(key);
+      const sessionToken = await createPrivateSession(user.openId);
     res.cookie(PRIVATE_SESSION_COOKIE, sessionToken, cookieOptions(req));
     const isMobileClient = req.header("x-client") === "seif-study-os-mobile";
     res.json({ success: true, email: user.email, ...(isMobileClient ? { sessionToken } : {}) });
+    } catch { res.status(503).json({ success: false, message: "تعذّر تسجيل الدخول حاليًا. حاول تاني." }); }
   });
 
   app.get("/api/private-auth/session", async (req, res) => {
-    const signedIn = Boolean(await readPrivateSession(req.headers.cookie));
-    res.status(signedIn ? 200 : 401).json({ authenticated: signedIn, email: signedIn ? privateOwnerEmail : null });
+    const openId = await readPrivateSession(req.headers.cookie, req.headers.authorization);
+    const user = openId ? await getUserByOpenId(openId) : null;
+    res.status(user ? 200 : 401).json({ authenticated: Boolean(user), userId: user?.id ?? null, email: user?.email ?? null });
   });
 
   app.post("/api/private-auth/sign-out", (req, res) => {
