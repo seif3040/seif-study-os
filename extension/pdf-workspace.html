@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ملزمة المذاكرة</title><link rel="stylesheet" href="popup.css"><link rel="stylesheet" href="pdf-panel.css"></head>
+<body class="pdf-workspace">
+<section class="pdf-panel">
+  <header><h2>ملزمة الدرس PDF</h2></header>
+  <div class="row actions">
+    <label class="pdf-pick">افتح PDF من الجهاز<input id="pdf-file" type="file" accept="application/pdf,.pdf"></label>
+    <button id="pdf-remove" class="secondary" hidden>إزالة الملف</button>
+    <a id="pdf-tab" target="_blank" rel="noopener" hidden>تبويب كامل</a>
+  </div>
+  <p id="pdf-status" class="muted" role="status">اختار ملفك، وهيفضل محفوظ في الإضافة لحد ما تغيّره أو تزيله.</p>
+  <iframe id="pdf-viewer" title="ملزمة الدرس" hidden></iframe>
+  <p class="muted pdf-help">أدوات التعليم والحفظ حسب عارض المتصفح. احفظ نسخة بتعديلاتك قبل ما تغيّر الملف.</p>
+</section>
+<script type="module" src="pdf-panel.js"></script>
+</body></html>
