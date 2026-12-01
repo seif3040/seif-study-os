@@ -162,7 +162,9 @@ export async function offlineFetch(input: RequestInfo | URL, init?: RequestInit)
     if (!write) throw new Error("الخطوة دي محتاجة اتصال. تقدر تكمل باقي شغلك المحفوظ على الجهاز.");
     await projectCaches(write);
     notify();
-    return new Response(JSON.stringify({ result: { data: superjson.serialize({ offline: true, queued: true }) } }), { headers: { "Content-Type": "application/json" } });
+    const created = path.endsWith(".create") || /\.create(Subject|Chapter|Lesson)$/.test(path);
+    return new Response(JSON.stringify({ result: { data: superjson.serialize({ offline: true, queued: true,
+      ...(created ? { id: write.localId } : {}) }) } }), { headers: { "Content-Type": "application/json" } });
   }
 }
 

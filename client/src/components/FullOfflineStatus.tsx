@@ -6,6 +6,7 @@ const sections: Record<string, string> = {
   planner: "خطة المذاكرة", tasks: "المهام والواجبات", studyPlan: "المنهج",
   lessonSources: "مصادر الدروس", exams: "الامتحانات", habits: "العادات", goals: "الأهداف",
   calendar: "التقويم", dashboard: "خطة الأسبوع",
+  prayers: "الصلاة",
 };
 export default function FullOfflineStatus() {
   const [online, setOnline] = useState(navigator.onLine);
