@@ -1,0 +1,10 @@
+import React from "react";
+import {render,fireEvent} from "@testing-library/react-native";
+import {I18nManager} from "react-native";
+import {NativeTabBar} from "../components/NativeTabBar";
+jest.mock("../hooks/use-theme",()=>({useTheme:()=>({colors:{background:"#fff",surface:"#fff",border:"#ddd",primary:"#654",muted:"#777",primarySoft:"#eee"}})}));
+const names=["index","today","week","study","settings","more"],labels=["الرئيسية","النهارده","الأسبوع","المذاكرة","الإعدادات","المزيد"];
+function make(){const routes=names.map(name=>({key:name,name})),navigation={emit:jest.fn(()=>({defaultPrevented:false})),navigate:jest.fn()},descriptors=Object.fromEntries(routes.map((r,i)=>[r.key,{options:{title:labels[i]}}]));return {state:{index:0,routes},navigation,descriptors,insets:{bottom:0,left:0,right:0,top:0}}}
+test("five primary destinations follow Arabic reading order and hide internal routes",()=>{const p=make(),s=render(<NativeTabBar {...p}/>);expect(s.getAllByRole("tab").map(x=>x.props.accessibilityLabel)).toEqual(labels.slice(0,5));expect(s.queryByText("المزيد")).toBeNull();expect(s.getByTestId("native-tab-order").props.style.flexDirection).toBe(I18nManager.isRTL?"row":"row-reverse")});
+test("tab presses preserve navigation events and selected state",()=>{const p=make(),s=render(<NativeTabBar {...p}/>);expect(s.getByRole("tab",{name:"الرئيسية"}).props.accessibilityState.selected).toBe(true);fireEvent.press(s.getByRole("tab",{name:"الإعدادات"}));expect(p.navigation.emit).toHaveBeenCalledWith({type:"tabPress",target:"settings",canPreventDefault:true});expect(p.navigation.navigate).toHaveBeenCalledWith("settings",undefined);fireEvent.press(s.getByRole("tab",{name:"الرئيسية"}));expect(p.navigation.navigate).toHaveBeenCalledTimes(1)});
+test("prevented tab presses do not navigate",()=>{const p=make();p.navigation.emit.mockReturnValue({defaultPrevented:true});const s=render(<NativeTabBar {...p}/>);fireEvent.press(s.getByRole("tab",{name:"الأسبوع"}));expect(p.navigation.navigate).not.toHaveBeenCalled()});

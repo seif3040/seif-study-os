@@ -81,7 +81,10 @@ adb("shell","am","start","-W","-n",PACKAGE+"/.MainActivity")
 wait_label("افتح النهارده ←",45)
 shot("02-home-after-restart")
 tap("الإعدادات");tap("لون اللافندر",scroll=True);wait_checked("لون اللافندر")
-# End this QA session explicitly.
+# End this QA session explicitly. Return to the account controls above themes.
+for _ in range(4):
+ adb("shell","input","swipe","540","700","540","1800","450")
+ time.sleep(.3)
 tap("تسجيل الخروج",scroll=True)
 wait_label("خروج",10)
 tap("خروج")
