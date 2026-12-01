@@ -1,0 +1,14 @@
+import React from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import {render,fireEvent,waitFor} from "@testing-library/react-native";
+import {router} from "expo-router";
+import {ThemeProvider} from "../hooks/use-theme";
+import {StudyInboxProvider,StudyInboxButton} from "../components/StudyInbox";
+const mockBrief=jest.fn(),mockUtils={client:{dashboard:{dayBrief:{query:mockBrief}}}};
+jest.mock("../hooks/use-mobile-auth",()=>({useMobileAuth:()=>({authenticated:true})}));
+jest.mock("../lib/trpc",()=>({trpc:{useUtils:()=>mockUtils,auth:{me:{useQuery:()=>({data:{id:1}})}}}}));
+jest.mock("@expo/vector-icons",()=>({Ionicons:()=>null}));
+beforeEach(async()=>{await AsyncStorage.clear();jest.clearAllMocks();mockBrief.mockResolvedValue({day:"2026-12-01",friday:false,groups:[{label:"واجبات",titles:["حل التاريخ"]}],nextExams:[]});jest.useFakeTimers().setSystemTime(new Date("2026-12-01T10:00:00Z"))});
+afterEach(()=>jest.useRealTimers());
+test("the inbox opens the morning brief, marks all read, and links to Today",async()=>{const s=render(<ThemeProvider><StudyInboxProvider><StudyInboxButton/></StudyInboxProvider></ThemeProvider>);await waitFor(()=>expect(s.getByRole("button",{name:"رسائل المذاكرة، 1 جديدة"})).toBeTruthy());fireEvent.press(s.getByRole("button",{name:"رسائل المذاكرة، 1 جديدة"}));const message=await s.findByText("صباح الخير يا سيف. واجبات: حل التاريخ");fireEvent.press(s.getByText("علّم الكل كمقروء"));await waitFor(()=>expect(s.queryByText("علّم الكل كمقروء")).toBeNull());fireEvent.press(message);await waitFor(()=>expect(router.push).toHaveBeenCalledWith("/(tabs)/today"))});
+test("storage failure is shown and can be retried without closing the message",async()=>{const s=render(<ThemeProvider><StudyInboxProvider><StudyInboxButton/></StudyInboxProvider></ThemeProvider>);await waitFor(()=>expect(s.getByRole("button",{name:"رسائل المذاكرة، 1 جديدة"})).toBeTruthy());fireEvent.press(s.getByRole("button",{name:"رسائل المذاكرة، 1 جديدة"}));jest.spyOn(AsyncStorage,"setItem").mockRejectedValueOnce(Error("full"));fireEvent.press(s.getByText("علّم الكل كمقروء"));await s.findByRole("alert");expect(s.getByText("علّم الكل كمقروء")).toBeTruthy();fireEvent.press(s.getByText("علّم الكل كمقروء"));await waitFor(()=>expect(s.queryByText("علّم الكل كمقروء")).toBeNull());jest.restoreAllMocks()});
