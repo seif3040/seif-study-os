@@ -71,7 +71,7 @@ export default function StudyWorkspace({ children, notes }: { children: ReactNod
         catch { setFull(value => !value); }
       }}>{full ? <Minimize /> : <Maximize />}{full ? "تصغير مساحة المذاكرة" : "ملء الشاشة مع أدوات المذاكرة"}</Button>
     </div>
-    <div className="grid items-start gap-4 lg:grid-cols-2">
+    <div className="grid items-start gap-4 lg:grid-cols-[1.15fr_.85fr]">
       <div className="min-w-0 lg:sticky lg:top-0">{children}</div>
       <aside className="surface min-w-0 overflow-hidden">
         <div className="flex flex-wrap gap-2 border-b p-3" role="tablist" aria-label="أدوات المذاكرة">

@@ -84,7 +84,9 @@ export function bookletHtml(booklet: Booklet) {
 export function printBooklet(booklet: Booklet) {
   const frame = document.createElement("iframe");
   frame.title = "معاينة طباعة ملزمة الأخطاء";
-  frame.style.cssText = "position:fixed;width:0;height:0;border:0";
+  // Keep a real print viewport. A zero-sized iframe makes Chromium paginate
+  // the document as a clipped single page and can corrupt RTL line layout.
+  frame.style.cssText = "position:fixed;left:-10000px;top:0;width:100vw;height:100vh;border:0;opacity:0";
   frame.onload = () => {
     const preview = frame.contentWindow;
     if (!preview) { frame.remove(); return; }

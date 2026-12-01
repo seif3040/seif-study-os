@@ -4,6 +4,18 @@ import { PDFDocument, degrees } from "pdf-lib";
 GlobalWorkerOptions.workerSrc = new URL("./pdf.worker.mjs", import.meta.url).href;
 const $ = id => document.getElementById(id);
 const base = $("page"), ink = $("ink"), label = $("status");
+const allSheet = document.createElement("div");
+allSheet.id = "all-sheet";
+allSheet.hidden = true;
+allSheet.setAttribute("aria-label", "كل صفحات PDF");
+allSheet.style.cssText = "width:calc(100% - 24px);max-width:1400px;margin:12px auto;background:#fff;padding:12px";
+$("sheet").after(allSheet);
+const allPages = document.createElement("button");
+allPages.type = "button";
+allPages.textContent = "عرض كل الصفحات";
+allPages.disabled = true;
+allPages.addEventListener("click", () => { allSheet.hidden = !allSheet.hidden; $("sheet").hidden = !allSheet.hidden; allPages.textContent = allSheet.hidden ? "عرض كل الصفحات" : "عرض صفحة واحدة"; if (!allSheet.hidden) void renderAll(); });
+$("undo").after(allPages);
 const extension = location.protocol === "chrome-extension:";
 const owner = new URLSearchParams(location.search).get("owner");
 const extensionOwner = extension ? (await chrome.storage.local.get("account-owner"))["account-owner"] : null;
@@ -85,6 +97,24 @@ async function render() {
     if (error?.name !== "RenderingCancelledException") label.textContent = "تعذّر عرض الصفحة. جرّب ملف PDF تاني.";
   }
 }
+async function renderAll() {
+  if (!pdf || allSheet.hidden) return;
+  allSheet.replaceChildren();
+  for (let number = 1; number <= pdf.numPages; number++) {
+    const content = await pdf.getPage(number);
+    const view = content.getViewport({ scale: zoom });
+    const wrap = document.createElement("section");
+    wrap.style.cssText = "position:relative;margin:0 auto 18px;max-width:100%;background:#fff;box-shadow:0 1px 8px #0003;aspect-ratio:" + view.width + "/" + view.height;
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.ceil(view.width); canvas.height = Math.ceil(view.height);
+    canvas.style.cssText = "display:block;width:100%;height:100%";
+    wrap.append(canvas);
+    allSheet.append(wrap);
+    await content.render({ canvasContext: canvas.getContext("2d"), viewport: view }).promise;
+    paint(canvas, edits[number] ?? []);
+  }
+  label.textContent = file.name + " · كل الصفحات";
+}
 async function load(record) {
   if (!record?.blob) return;
   try {
@@ -96,7 +126,7 @@ async function load(record) {
       cMapUrl: new URL("./cmaps/", import.meta.url).href, cMapPacked: true,
       standardFontDataUrl: new URL("./standard_fonts/", import.meta.url).href,
     }).promise;
-    $("tools").hidden = false; $("sheet").hidden = false;
+    $("tools").hidden = false; $("sheet").hidden = false; allSheet.hidden = true; allPages.disabled = false; allPages.textContent = "عرض كل الصفحات";
     await render();
   } catch { label.textContent = "الملف مش قابل للفتح أو محمي بكلمة مرور."; }
 }
@@ -143,7 +173,7 @@ $("page-number").onchange = event => {
   if (!pdf) return;
   page = Math.min(pdf.numPages, Math.max(1, Number(event.target.value) || 1)); void render();
 };
-$("zoom").onchange = event => { zoom = Number(event.target.value); void render(); };
+$("zoom").onchange = event => { zoom = Number(event.target.value); void render(); if (!allSheet.hidden) void renderAll(); };
 $("undo").onclick = () => {
   const previous = undo[page]?.pop();
   if (!previous) return;
@@ -185,13 +215,13 @@ $("download").onclick = async () => {
 if (extension) chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== "local" || !changes["account-owner"] || changes["account-owner"].newValue === extensionOwner) return;
   file = null; bytes = null; pdf = null; edits = {};
-  $("tools").hidden = true; $("sheet").hidden = true;
+  $("tools").hidden = true; $("sheet").hidden = true; allPages.disabled = true; allSheet.hidden = true;
   label.textContent = "اتغيّر الحساب. افتح محرر PDF من جديد.";
 });
 if (!extension) window.addEventListener("storage", event => {
   if (event.key !== "seif-offline-account" || event.newValue === owner) return;
   file = null; bytes = null; pdf = null; edits = {};
-  $("tools").hidden = true; $("sheet").hidden = true;
+  $("tools").hidden = true; $("sheet").hidden = true; allPages.disabled = true; allSheet.hidden = true;
   label.textContent = "اتغيّر الحساب. افتح المحرر من حسابك الحالي.";
 });
 if (!extension && (!/^[1-9][0-9]*$/.test(owner ?? "") || owner !== localStorage.getItem("seif-offline-account"))) label.textContent = "سجّل دخولك من الموقع عشان تختار ملفك.";
