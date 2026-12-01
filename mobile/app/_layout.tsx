@@ -1,3 +1,4 @@
+import {NativeStudyPrompts} from "@/components/StudyPrompts";
 import {StudyInboxProvider} from "@/components/StudyInbox";
 import { useFonts, IBMPlexSansArabic_400Regular, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold } from "@expo-google-fonts/ibm-plex-sans-arabic";
 import { ThemeProvider, useTheme } from "@/hooks/use-theme";
@@ -27,7 +28,7 @@ export default function RootLayout() {
     defaultOptions: { queries: { retry: 1, staleTime: 30000 }, mutations: { retry: false } },
   }));
   return <SafeAreaProvider><ThemeProvider><trpc.Provider client={trpcClient} queryClient={queryClient}>
-    <QueryClientProvider client={queryClient}><MobileAuthProvider><StudyInboxProvider><NativeAppUpdates><QuranProvider><ThemeStatusBar /><AuthenticatedStack /></QuranProvider></NativeAppUpdates></StudyInboxProvider></MobileAuthProvider></QueryClientProvider>
+    <QueryClientProvider client={queryClient}><MobileAuthProvider><StudyInboxProvider><NativeAppUpdates><QuranProvider><ThemeStatusBar /><AuthenticatedStack /><NativeStudyPrompts /></QuranProvider></NativeAppUpdates></StudyInboxProvider></MobileAuthProvider></QueryClientProvider>
   </trpc.Provider></ThemeProvider></SafeAreaProvider>;
 }
 function ThemeStatusBar() { const {dark}=useTheme(); return <StatusBar style={dark ? "light" : "dark"} />; }

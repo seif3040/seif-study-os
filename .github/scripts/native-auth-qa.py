@@ -28,9 +28,25 @@ def wait_label(label,seconds=40):
  while time.time()<end:
   try:
    if find(label):return
+   if label=="login-password" and find("Pixel Launcher isn\'t responding"):
+    tap("Close app");adb("shell","am","start","-W","-n",PACKAGE+"/.MainActivity")
   except Exception:pass
   time.sleep(1)
  raise RuntimeError("Screen did not become ready: "+label)
+sleep_prompt_dismissed=False
+def wait_home(seconds=60):
+ global sleep_prompt_dismissed
+ end=time.time()+seconds
+ while time.time()<end:
+  if find("شوفت محاضرات الأونلاين اللي فاتتك؟"):raise RuntimeError("Account homework review requires user answers; QA will not invent them")
+  if find("هسجّل بعدين"):
+   shot("04-sleep-prompt");tap("هسجّل بعدين");sleep_prompt_dismissed=True
+  if find("افتح النهارده ←"):
+   time.sleep(2)
+   if find("هسجّل بعدين"):continue
+   return
+  time.sleep(1)
+ raise RuntimeError("Authenticated home did not become ready")
 def wait_checked(label,seconds=20):
  end=time.time()+seconds
  while time.time()<end:
@@ -68,7 +84,7 @@ password=None
 if r.returncode:raise RuntimeError("Secure input failed")
 adb("shell","input","keyevent","4")
 tap("login-submit")
-wait_label("افتح النهارده ←",60)
+wait_home(60)
 shot("01-home-authenticated")
 if bounds(find("الرئيسية")[0])[0]<=bounds(find("الإعدادات")[0])[0]:raise RuntimeError("Arabic tab order is reversed")
 inbox_labels=[n.attrib.get("content-desc","") for n in nodes() if n.attrib.get("content-desc","").startswith("رسائل المذاكرة")]
@@ -85,7 +101,7 @@ for name,label in [("violet","لون اللافندر"),("mint","نعناع"),("
 # Reopen to verify the last theme is restored without logging in again.
 adb("shell","am","force-stop",PACKAGE)
 adb("shell","am","start","-W","-n",PACKAGE+"/.MainActivity")
-wait_label("افتح النهارده ←",45)
+wait_home(45)
 shot("02-home-after-restart")
 tap("الإعدادات");tap("لون اللافندر",scroll=True);wait_checked("لون اللافندر")
 # End this QA session explicitly. Return to the account controls above themes.
@@ -96,5 +112,5 @@ tap("تسجيل الخروج",scroll=True)
 wait_label("خروج",10)
 tap("خروج")
 wait_label("login-password",40)
-json.dump({"authenticatedHome":True,"nativeHome":True,"themeSelections":5,"sessionSurvivedRestart":True,"signedOut":True,"arabicTabOrder":True,"studyInboxOpened":True},open(os.path.join(ROOT,"result.json"),"w"),indent=2)
+json.dump({"authenticatedHome":True,"nativeHome":True,"themeSelections":5,"sessionSurvivedRestart":True,"signedOut":True,"arabicTabOrder":True,"studyInboxOpened":True,"sleepPromptDismissed":sleep_prompt_dismissed},open(os.path.join(ROOT,"result.json"),"w"),indent=2)
 print("Authenticated home, theme selection, restart, and sign-out passed.")
