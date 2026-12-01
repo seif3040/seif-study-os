@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Maximize, Minimize, Undo2, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import StudyPdfPanel from "./StudyPdfPanel";
 
 function StudyBoard() {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -57,7 +56,7 @@ function StudyBoard() {
 export default function StudyWorkspace({ children, notes }: { children: ReactNode; notes: ReactNode }) {
   const root = useRef<HTMLDivElement>(null);
   const [full, setFull] = useState(false);
-  const [panel, setPanel] = useState("pdf");
+  const [panel, setPanel] = useState("notes");
   useEffect(() => {
     const update = () => setFull(document.fullscreenElement === root.current);
     document.addEventListener("fullscreenchange", update);
@@ -75,11 +74,10 @@ export default function StudyWorkspace({ children, notes }: { children: ReactNod
       <div className="min-w-0 lg:sticky lg:top-0">{children}</div>
       <aside className="surface min-w-0 overflow-hidden">
         <div className="flex flex-wrap gap-2 border-b p-3" role="tablist" aria-label="أدوات المذاكرة">
-          {[["pdf", "PDF"], ["notes", "ملاحظات"], ["board", "سبورة"]].map(([value, title]) => <Button key={value}
+          {[["notes", "ملاحظات"], ["board", "سبورة"]].map(([value, title]) => <Button key={value}
             id={"study-tool-" + value} role="tab" aria-selected={panel === value} aria-controls={"study-panel-" + value}
             variant={panel === value ? "default" : "outline"} onClick={() => setPanel(value)}>{title}</Button>)}
         </div>
-        <div hidden={panel !== "pdf"} id="study-panel-pdf" role="tabpanel" aria-labelledby="study-tool-pdf"><StudyPdfPanel /></div>
         <div hidden={panel !== "notes"} id="study-panel-notes" role="tabpanel" aria-labelledby="study-tool-notes" className="p-3">{notes}</div>
         <div hidden={panel !== "board"} id="study-panel-board" role="tabpanel" aria-labelledby="study-tool-board"><StudyBoard /></div>
       </aside>
