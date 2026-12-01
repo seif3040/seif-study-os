@@ -5,11 +5,11 @@ A route existing does not establish functional or visual parity.
 ## Acceptance gate per page
 Inspect the live mobile website after login; inventory controls and states; implement native equivalents; check loading, empty, error and saved states; test on Android; record evidence before starting the next page.
 ## Current gate
-Login: live website sign-in succeeded at 390 × 844 in cloud Chromium. Native layout/copy/font/keyboard handling updated; duplicate-submit guarded. Native typecheck passed. Android emulator launch/render smoke passed in run 46284265370 (no WebView, logo present, no fatal JS error). Component tests cover empty/duplicate submission, successful route transition and retry after failure. Authenticated native end-to-end login still needs verification.
+Login: live website sign-in succeeded at 390 × 844 in cloud Chromium. Native layout/copy/font/keyboard handling updated; duplicate-submit guarded. Native typecheck passed. Android emulator launch/render smoke passed in run 46284265370 (no WebView, logo present, no fatal JS error). Component tests cover empty/duplicate submission, successful route transition and retry after failure. Real Android sign-in, restart session persistence and sign-out passed in run 46677608080 (2026-12-01).
 Shared prerequisite: five website palettes, persisted selection and reactive styles across native components implemented; component tests cover all palettes, input-state preservation, remount persistence, invalid preferences, storage failure and contrast.
 No full authenticated page flow is signed off yet. Latest work: Welcome uses dashboard.welcome, Cairo-day rollover, Friday recap, resume entry, scheduled quick start, weekly goals and Friday next-week prompts. Five primary destinations match the observed account. Custom navigation preferences and shared global prompts are not yet migrated.
 ## Ordered pages
-1. Login — in progress
+1. Login — Android sign-in/restart/sign-out verified; failure/retry/duplicate-submit component tests passed
 2. Welcome / and shared mobile navigation — implemented; component tests passed, Android visual/interaction gate pending
 3. Today /today — pending
 4. Weekly calendar /calendar — pending
@@ -51,3 +51,8 @@ Run 46496787184, artifact 15413719066, tested APK from build 46438947643:
 ## 2026-12-01 device follow-up
 Exact-commit build 46498548286 passed compile, native tests, bundle and Android smoke. Authenticated run 46498548397 reached Welcome, selected all five theme radios and retained the session and graphite theme after restart. Inspected 02-home-after-restart.png from artifact 15419100790: white greeting and recap icons are fixed. Scenario still failed finding sign-out below the long Settings content. The attempted RTL tabBarStyle did not reverse tab items in the screenshot.
 Follow-up native fixes: explicit Arabic bottom-tab order, accessible tab labels/state/events, keyboard hiding; move account sign-out before theme/backups/price lists; remove implementation wording from Settings. QA returns to the top account actions before sign-out. 30 cloud component/domain tests passed; native typecheck passed with the unchanged server-only diagnostic. Next exact-commit Android build and authenticated scenario must pass before sign-off. Global header controls and preference-driven navigation remain pending.
+
+## 2026-12-01 successful account scenario
+Exact-commit build 46677608074 and authenticated Android run 46677608080 passed. Artifact 15505287007 result.json confirms authenticatedHome, nativeHome, five theme selections, sessionSurvivedRestart and signedOut. Inspected 01-home-authenticated.png: Arabic tab sequence is now right-to-left and selected Home is highlighted; recap icons and outline analytics action are present. Temporary exchange branch was removed (verified 404).
+Native study inbox now records the Cairo morning brief once daily, shows unread messages, persists read state, handles failed saves and links messages to Today. Storage and UI tests cover concurrent deduplication, history limit, per-owner isolation, corrupt data, retry and interaction. The exact-commit Android inbox scenario is running in 46678958597 against build 46678958902; it additionally checks tab positions and opens the inbox.
+Matched duration formatting to the website, including fractional minutes and hours rounded to one decimal. 38 cloud component/domain tests passed. No APK has been published as full parity. Welcome still needs preference-driven navigation, global daily prompts and offline controls before acceptance.

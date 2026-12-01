@@ -8,4 +8,8 @@ export function welcomeRecap(now:Date, recap?:Record<string,WelcomeDay>){
  return {today,friday,start,end,days,totals,max:Math.max(1,...days.map(d=>d.minutes)),activeDays:days.filter(d=>d.minutes||d.lessons||d.tasks||d.sessions).length,bestDay:days.reduce((a,b)=>b.minutes>a.minutes?b:a,days[0]),nextWeekStart:shiftPlannerDay(today,1)};
 }
 export const arabicNumber = new Intl.NumberFormat("ar-EG");
-export function durationLabel(minutes:number){const n=Math.max(0,Math.round(minutes));return n<60?arabicNumber.format(n)+" دقيقة":arabicNumber.format(Math.floor(n/60))+" ساعة"+(n%60?" و"+arabicNumber.format(n%60)+" دقيقة":"");}
+export function durationLabel(minutes:number){
+ if(minutes>=60)return arabicNumber.format(Math.round(minutes/60*10)/10)+" ساعة";
+ if(minutes>0&&minutes<1)return "أقل من دقيقة";
+ return arabicNumber.format(Math.floor(Math.max(0,minutes)))+" دقيقة";
+}
