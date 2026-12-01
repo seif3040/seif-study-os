@@ -106,12 +106,14 @@ async function renderAll() {
     const wrap = document.createElement("section");
     wrap.style.cssText = "position:relative;margin:0 auto 18px;max-width:100%;background:#fff;box-shadow:0 1px 8px #0003;aspect-ratio:" + view.width + "/" + view.height;
     const canvas = document.createElement("canvas");
-    canvas.width = Math.ceil(view.width); canvas.height = Math.ceil(view.height);
+    const overlay = document.createElement("canvas");
+    canvas.width = overlay.width = Math.ceil(view.width); canvas.height = overlay.height = Math.ceil(view.height);
     canvas.style.cssText = "display:block;width:100%;height:100%";
-    wrap.append(canvas);
+    overlay.style.cssText = "position:absolute;inset:0;width:100%;height:100%";
+    wrap.append(canvas, overlay);
     allSheet.append(wrap);
     await content.render({ canvasContext: canvas.getContext("2d"), viewport: view }).promise;
-    paint(canvas, edits[number] ?? []);
+    paint(overlay, edits[number] ?? []);
   }
   label.textContent = file.name + " · كل الصفحات";
 }
