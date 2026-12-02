@@ -49,4 +49,8 @@ describe("independent private accounts", () => {
     await expect(caller.accounts.create({ email: "other@example.test", password: "strong-password-123", name: "Other" }))
       .rejects.toMatchObject({ code: "FORBIDDEN" });
   });
+  it("does not let a regular account import Seif's lesson sources", async () => {
+    const caller = appRouter.createCaller({ user: { id: 2, role: "user", openId: "private-user:11111111-1111-4111-8111-111111111111" }, req: {}, res: {} } as any);
+    await expect(caller.lessonSources.seedDefaults()).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
 });

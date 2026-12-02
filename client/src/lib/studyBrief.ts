@@ -9,8 +9,9 @@ export function remainingStudyMessage({ groups }: Brief) {
     + " · أول حاجة: " + open[0].titles[0];
 }
 
-export function morningStudyMessage({ groups, nextExams }: Brief, friday: boolean) {
-  const opening = friday ? "صباح الخير يا سيف. النهارده إجازة." : "صباح الخير يا سيف.";
+export function morningStudyMessage({ groups, nextExams }: Brief, friday: boolean, name = "صاحبي") {
+  const firstName = name.trim().split(/\s+/)[0] || "صاحبي";
+  const opening = friday ? `صباح الخير يا ${firstName}. النهارده إجازة.` : `صباح الخير يا ${firstName}.`;
   const open = groups.filter(group => group.titles.length);
   const recap = open.length ? open.map(({ label, titles }) =>
     label + ": " + titles.slice(0, 2).join("، ") + (titles.length > 2 ? " و" + count.format(titles.length - 2) + " كمان" : "")

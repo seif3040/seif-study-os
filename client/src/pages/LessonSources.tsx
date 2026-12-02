@@ -2,7 +2,7 @@ import { PlatformLink } from "@/components/PlatformWorkspace";
 import StudyHistory from "@/components/StudyHistory";
 import StudyWeekBuilder from "@/components/StudyWeekBuilder";
 import WeekPlanner from "@/components/WeekPlanner";
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -33,12 +33,9 @@ const roleLabel = { primary: "مصدر أساسي", review: "مراجعة", supp
 export default function LessonSources() {
   const utils = trpc.useUtils();
   const { data, isLoading } = trpc.lessonSources.list.useQuery();
-  const seed = trpc.lessonSources.seedDefaults.useMutation({ onSuccess: async () => { await utils.lessonSources.list.invalidate(); toast.success("تمت إضافة مصادر دروسك."); }, onError: () => toast.error("تعذرت إضافة المصادر الآن.") });
   const sources = data ?? [];
 
-  useEffect(() => { if (!isLoading && sources.length === 0 && !seed.isPending) seed.mutate(); }, [isLoading, sources.length]);
-
-  if (isLoading || (sources.length === 0 && seed.isPending)) return <div className="h-80 animate-pulse rounded-3xl bg-muted" />;
+  if (isLoading) return <div className="h-80 animate-pulse rounded-3xl bg-muted" />;
 
   return <div>
     <PageHeader title="جدول الأسبوع" description="رتّب حصصك والتزاماتك واربط كل حصة بمصدرها." action={{ label: "مصدر جديد", onClick: () => document.getElementById("source-trigger")?.click() }} />

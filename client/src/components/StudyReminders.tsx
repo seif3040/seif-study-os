@@ -7,11 +7,13 @@ import { Bell } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
 
 const preferenceKey = "seif-study-reminders";
 const cairoHour = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Cairo", hour: "numeric", hourCycle: "h23" });
 
 export function StudyReminders({ ownerId }: { ownerId: number }) {
+  const { user } = useAuth();
   const utils = trpc.useUtils();
   useEffect(() => {
     const key = preferenceKey + ":morning:" + ownerId;
@@ -34,7 +36,7 @@ export function StudyReminders({ ownerId }: { ownerId: number }) {
           localStorage.setItem(key, day);
         } catch { /* Keep the current tab deduplicated. */ }
         sent = day;
-        const message = morningStudyMessage(brief, brief.friday);
+        const message = morningStudyMessage(brief, brief.friday, user?.name || undefined);
         recordStudyMessage(ownerId, message);
         toast(message, { duration: 12_000 });
         void sendStudyDeviceMessage(message, "morning-" + day);

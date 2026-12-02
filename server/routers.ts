@@ -1,5 +1,5 @@
 import { createPrivateAccount } from "./privateAccounts.js";
-import { PRIVATE_SESSION_COOKIE, createExtensionVideoEndToken, readExtensionVideoEndToken } from "./privateAuth.js";
+import { PRIVATE_SESSION_COOKIE, createExtensionVideoEndToken, privateOwnerOpenId, readExtensionVideoEndToken } from "./privateAuth.js";
 import { invokeLLM } from "./_core/llm.js";
 import { dailyQuranVerse } from "./dailyQuran.js";
 import { defaultDesktopTabs } from "../shared/navigation.js";
@@ -246,8 +246,14 @@ export const appRouter = router({
       .mutation(({ ctx, input }) => db.schedulePlannerMilestone(ctx.user.id, input)),
   }),
   lessonSources: router({
-    list: protectedProcedure.query(({ ctx }) => db.listLessonSources(ctx.user.id)),
-    seedDefaults: protectedProcedure.mutation(({ ctx }) => db.seedSeifLessonSources(ctx.user.id)),
+    list: protectedProcedure.query(async ({ ctx }) => {
+      if (ctx.user.openId !== privateOwnerOpenId) await db.removeAccidentalLessonSources(ctx.user.id);
+      return db.listLessonSources(ctx.user.id);
+    }),
+    seedDefaults: protectedProcedure.mutation(({ ctx }) => {
+      if (ctx.user.openId !== privateOwnerOpenId) throw new TRPCError({ code: "FORBIDDEN" });
+      return db.seedSeifLessonSources(ctx.user.id);
+    }),
     create: protectedProcedure.input(lessonSourceInput).mutation(({ ctx, input }) => db.createLessonSource(ctx.user.id, input)),
     update: protectedProcedure.input(lessonSourceInput.extend({ sourceId: id, active: z.boolean() })).mutation(({ ctx, input }) => db.updateLessonSource(ctx.user.id, input.sourceId, input)),
     delete: protectedProcedure.input(z.object({ sourceId: id })).mutation(({ ctx, input }) => db.deleteLessonSource(ctx.user.id, input.sourceId)),

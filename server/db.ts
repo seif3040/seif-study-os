@@ -517,6 +517,19 @@ export async function listLessonSources(userId: number) {
   return db.select().from(lessonSources).where(eq(lessonSources.userId, userId)).orderBy(lessonSources.subject, lessonSources.createdAt);
 }
 
+// Older clients automatically copied Seif's sources into every new account.
+// Remove only untouched, exact copies; preserve anything the member edited or added.
+export async function removeAccidentalLessonSources(userId: number) {
+  const db = await database();
+  const rows = await db.select().from(lessonSources).where(eq(lessonSources.userId, userId));
+  const accidental = rows.filter(row => row.active && +row.createdAt === +row.updatedAt &&
+    seifLessonSourceDefaults.some(source => row.subject === source.subject && row.platform === source.platform &&
+      row.teacherName === source.teacherName && row.delivery === source.delivery && row.role === source.role &&
+      row.url === (source.url ?? null) && row.location === (source.location ?? null) &&
+      row.weeklyPlan === (source.weeklyPlan ?? null) && row.notes === (source.notes ?? null)));
+  if (accidental.length) await db.delete(lessonSources).where(and(eq(lessonSources.userId, userId), inArray(lessonSources.id, accidental.map(row => row.id))));
+}
+
 export async function createLessonSource(userId: number, input: LessonSourceDraft) {
   const db = await database();
   await db.insert(lessonSources).values({
@@ -665,7 +678,9 @@ export async function getDailyStudySummary(userId: number) {
   const urgent = openTasks.filter(task => task.priority === "urgent");
   const upcoming = await upcomingExamOccurrences(userId, 1);
   const names = openTasks.slice(0, 3).map(task => `«${task.title}»`).join("، ");
-  const content = `صباح الفل يا سيف. النهاردة عندك ${dueToday.length} مهمة متخططلها${urgent.length ? `، منهم ${urgent.length} مهم` : ""}. ${openTasks.length ? `ابدأ بـ ${names}.` : "جدولك فاضي حاليًا؛ حط مهمة صغيرة ونكسب اليوم."}${upcoming[0]?.scheduledAt ? ` والامتحان الجاي «${upcoming[0].title}» يوم ${upcoming[0].scheduledAt.toLocaleDateString("ar-EG")}.` : ""}`;
+  const [owner] = await db.select({ name: users.name }).from(users).where(eq(users.id, userId)).limit(1);
+  const firstName = owner?.name?.trim().split(/\s+/)[0] || "صاحبي";
+  const content = `صباح الفل يا ${firstName}. النهاردة عندك ${dueToday.length} مهمة متخططلها${urgent.length ? `، منهم ${urgent.length} مهم` : ""}. ${openTasks.length ? `ابدأ بـ ${names}.` : "جدولك فاضي حاليًا؛ حط مهمة صغيرة ونكسب اليوم."}${upcoming[0]?.scheduledAt ? ` والامتحان الجاي «${upcoming[0].title}» يوم ${upcoming[0].scheduledAt.toLocaleDateString("ar-EG")}.` : ""}`;
   await db.insert(dailyStudySummaries).values({ userId, cycleId: cycle.id, summaryDate: today, content }).onDuplicateKeyUpdate({ set: { userId } });
   const stored = await db.select().from(dailyStudySummaries).where(and(eq(dailyStudySummaries.userId, userId), eq(dailyStudySummaries.summaryDate, today))).limit(1);
   return { ...stored[0], isNew: true };

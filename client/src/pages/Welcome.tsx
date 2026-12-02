@@ -9,6 +9,7 @@ import { plannerToday, plannerWeekday, shiftPlannerDay } from "@shared/studyPlan
 import { Button } from "@/components/ui/button";
 import { studyDurationLabel, money } from "@/lib/study";
 import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
 
 const timeZone = "Africa/Cairo";
 const cairoHour = new Intl.DateTimeFormat("en-GB", { timeZone, hour: "numeric", hourCycle: "h23" });
@@ -21,6 +22,8 @@ function dateAtNoon(day: string) {
 }
 
 export default function Welcome() {
+  const { user } = useAuth();
+  const firstName = user?.name?.trim().split(/\s+/)[0] || "صاحبي";
   const [now, setNow] = useState(() => new Date());
   const today = plannerToday(now);
   const friday = plannerWeekday(today) === 5;
@@ -57,9 +60,9 @@ export default function Welcome() {
     <section className="study-hero space-y-4 rounded-[2rem] p-6 sm:p-9">
       <p className="flex items-center gap-2 text-sm text-white/85"><CalendarDays className="size-4" />{dateLabel.format(now)}</p>
       <h1 className="flex items-center gap-3 text-3xl font-extrabold sm:text-5xl">
-        <GreetingIcon className="size-8 shrink-0 sm:size-11" aria-hidden />{morning ? "صباح الخير يا سيف" : "مساء الخير يا سيف"}
+        <GreetingIcon className="size-8 shrink-0 sm:size-11" aria-hidden />{morning ? `صباح الخير يا ${firstName}` : `مساء الخير يا ${firstName}`}
       </h1>
-      {friday && <p className="flex items-center gap-2 font-medium"><Coffee className="size-5" aria-hidden />النهارده إجازة. استمتع بيومك يا سيف!</p>}
+      {friday && <p className="flex items-center gap-2 font-medium"><Coffee className="size-5" aria-hidden />النهارده إجازة. استمتع بيومك يا {firstName}!</p>}
       <div className="flex flex-wrap gap-2">
         <Button asChild className="study-hero-action"><Link href="/today">افتح النهارده <ArrowLeft /></Link></Button>
       </div>
