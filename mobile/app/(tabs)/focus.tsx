@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
 import { useKeepAwake } from "expo-keep-awake";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
@@ -6,7 +7,7 @@ import { ScreenContainer } from "@/components/screen-container";
 import { colors } from "@/constants/theme";
 import { trpc } from "@/lib/trpc";
 
-const FOCUS_SECONDS = 45 * 60;
+const SETTINGS_KEY = "seif-study-mobile-preferences-v1";
 const BREAK_SECONDS = 15 * 60;
 const formatTime = (value: number) => `${Math.floor(value / 60).toString().padStart(2, "0")}:${(value % 60).toString().padStart(2, "0")}`;
 
@@ -14,11 +15,14 @@ export default function FocusScreen() {
   useKeepAwake();
   const [running, setRunning] = useState(false);
   const [phase, setPhase] = useState<"idle" | "focus" | "break">("idle");
-  const [remaining, setRemaining] = useState(FOCUS_SECONDS);
+  const [focusMinutes, setFocusMinutes] = useState(45);
+  const focusSeconds = focusMinutes * 60;
+  const [remaining, setRemaining] = useState(45 * 60);
   const [sessionId, setSessionId] = useState<number | null>(null);
   const start = trpc.pomodoro.start.useMutation();
   const pause = trpc.pomodoro.setPaused.useMutation();
   const complete = trpc.pomodoro.complete.useMutation();
+  useEffect(() => { AsyncStorage.getItem(SETTINGS_KEY).then(raw => { if (!raw) return; const minutes = Number(JSON.parse(raw).focusMinutes); if ([25, 45, 50, 60].includes(minutes)) { setFocusMinutes(minutes); setRemaining(minutes * 60); } }).catch(() => undefined); }, []);
   useEffect(() => {
     if (!running) return;
     const timer = setInterval(() => setRemaining(current => Math.max(0, current - 1)), 1000);
@@ -30,14 +34,14 @@ export default function FocusScreen() {
       if (sessionId) complete.mutate({ sessionId });
       setPhase("break"); setRemaining(BREAK_SECONDS);
     } else if (phase === "break") {
-      setPhase("idle"); setRunning(false); setRemaining(FOCUS_SECONDS);
+      setPhase("idle"); setRunning(false); setRemaining(focusSeconds);
     }
-  }, [remaining, running, phase, sessionId]);
+  }, [remaining, running, phase, sessionId, focusSeconds]);
   async function startFocus() {
-    const result = await start.mutateAsync({ plannedMinutes: 45 });
+    const result = await start.mutateAsync({ plannedMinutes: focusMinutes });
     await Notifications.requestPermissionsAsync().catch(() => undefined);
-    await Notifications.scheduleNotificationAsync({ content: { title: "خلصت جلسة التركيز", body: "استراحة 15 دقيقة يا بطل — اتحرك واشرب مية." }, trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: FOCUS_SECONDS } }).catch(() => undefined);
-    setSessionId(result.id); setPhase("focus"); setRemaining(FOCUS_SECONDS); setRunning(true);
+    await Notifications.scheduleNotificationAsync({ content: { title: "خلصت جلسة التركيز", body: "استراحة 15 دقيقة يا بطل — اتحرك واشرب مية." }, trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: focusSeconds } }).catch(() => undefined);
+    setSessionId(result.id); setPhase("focus"); setRemaining(focusSeconds); setRunning(true);
   }
   async function togglePause() {
     if (!sessionId) return;
@@ -45,7 +49,7 @@ export default function FocusScreen() {
     await pause.mutateAsync({ sessionId, paused: running });
   }
   const label = phase === "break" ? "استراحة مستحقة" : phase === "focus" ? "وقت التركيز" : "جاهز تبدأ؟";
-  return <ScreenContainer style={styles.container}><Text style={styles.title}>Focus Lounge</Text><Text style={styles.subtitle}>45 دقيقة تركيز · 15 دقيقة راحة</Text><View style={styles.timer}><Text style={styles.phase}>{label}</Text><Text style={styles.time}>{formatTime(remaining)}</Text><Text style={styles.tip}>{phase === "break" ? "قوم اتحرك واشرب مية، وارجع أقوى." : "اقفل المشتتات وخلي الجلسة دي ليك."}</Text></View>{phase === "idle" ? <Pressable disabled={start.isPending} onPress={startFocus} style={styles.primary}>{start.isPending ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryText}>ابدأ 45 دقيقة</Text>}</Pressable> : phase === "break" ? <Text style={styles.breakNotice}>المؤقت هيبدأ جلسة جديدة بعد الاستراحة.</Text> : <Pressable onPress={togglePause} style={styles.secondary}><Text style={styles.secondaryText}>{running ? "إيقاف مؤقت" : "كمّل الجلسة"}</Text></Pressable>}</ScreenContainer>;
+  return <ScreenContainer style={styles.container}><Text style={styles.title}>Focus Lounge</Text><Text style={styles.subtitle}>{focusMinutes} دقيقة تركيز · 15 دقيقة راحة</Text><View style={styles.timer}><Text style={styles.phase}>{label}</Text><Text style={styles.time}>{formatTime(remaining)}</Text><Text style={styles.tip}>{phase === "break" ? "قوم اتحرك واشرب مية، وارجع أقوى." : "اقفل المشتتات وخلي الجلسة دي ليك."}</Text></View>{phase === "idle" ? <Pressable disabled={start.isPending} onPress={startFocus} style={styles.primary}>{start.isPending ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryText}>ابدأ {focusMinutes} دقيقة</Text>}</Pressable> : phase === "break" ? <Text style={styles.breakNotice}>المؤقت هيبدأ جلسة جديدة بعد الاستراحة.</Text> : <Pressable onPress={togglePause} style={styles.secondary}><Text style={styles.secondaryText}>{running ? "إيقاف مؤقت" : "كمّل الجلسة"}</Text></Pressable>}</ScreenContainer>;
 }
 
 const styles = StyleSheet.create({ container: { padding: 20, alignItems: "center" }, title: { color: colors.foreground, fontSize: 29, fontWeight: "900", textAlign: "center", marginTop: 30 }, subtitle: { color: colors.muted, marginTop: 7 }, timer: { width: "100%", backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: 28, alignItems: "center", paddingVertical: 42, marginTop: 30, marginBottom: 20 }, phase: { color: colors.primary, fontWeight: "800", fontSize: 17 }, time: { color: colors.foreground, fontSize: 64, fontWeight: "900", marginVertical: 14, fontVariant: ["tabular-nums"] }, tip: { color: colors.muted, textAlign: "center", paddingHorizontal: 25 }, primary: { width: "100%", backgroundColor: colors.primary, padding: 16, borderRadius: 15, alignItems: "center" }, primaryText: { color: "#fff", fontWeight: "900", fontSize: 17 }, secondary: { width: "100%", backgroundColor: colors.primarySoft, padding: 16, borderRadius: 15, alignItems: "center" }, secondaryText: { color: colors.primary, fontWeight: "900", fontSize: 17 }, breakNotice: { color: colors.success, fontWeight: "800" },

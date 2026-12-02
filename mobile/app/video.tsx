@@ -1,38 +1,114 @@
-import { useEffect, useState } from "react";
-import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import { router } from "expo-router";
+import { useEffect, useMemo, useState } from "react";
+import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { router, useLocalSearchParams } from "expo-router";
 import { ScreenContainer } from "@/components/screen-container";
 import { colors } from "@/constants/theme";
 import { trpc } from "@/lib/trpc";
 
-const FOCUS = 45 * 60;
-const BREAK = 15 * 60;
-const clock = (seconds: number) => `${Math.floor(seconds / 60).toString().padStart(2, "0")}:${(seconds % 60).toString().padStart(2, "0")}`;
+const subjects = [
+  { id: "arabic", label: "العربي" }, { id: "history", label: "التاريخ" }, { id: "english", label: "الإنجليزي" },
+  { id: "programming_ai", label: "البرمجة والذكاء الاصطناعي" }, { id: "german", label: "الألماني" }, { id: "other", label: "مواد أخرى" },
+] as const;
+type Subject = (typeof subjects)[number]["id"];
+const clock = (seconds: number) => `${String(Math.floor(seconds / 3600)).padStart(2, "0")}:${String(Math.floor(seconds % 3600 / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
 
 export default function VideoScreen() {
+  const params = useLocalSearchParams<{ subject?: string; lesson?: string }>();
+  const initialSubject = subjects.find(item => item.id === params.subject)?.id ?? "other";
+  const [subject, setSubject] = useState<Subject>(initialSubject);
   const [url, setUrl] = useState("");
-  const [lessonTitle, setLessonTitle] = useState("");
-  const [phase, setPhase] = useState<"idle" | "watching" | "break">("idle");
-  const [remaining, setRemaining] = useState(FOCUS);
-  const [sessionId, setSessionId] = useState<number | null>(null);
-  const start = trpc.video.start.useMutation();
-  const heartbeat = trpc.video.heartbeat.useMutation();
-  const setTimer = trpc.video.setExternalTimer.useMutation();
-  const end = trpc.video.end.useMutation();
-  useEffect(() => { if (phase !== "watching" && phase !== "break") return; const timer = setInterval(() => setRemaining(current => Math.max(current - 1, 0)), 1000); return () => clearInterval(timer); }, [phase]);
-  useEffect(() => {
-    if (remaining > 0 || phase === "idle") return;
-    if (phase === "watching") { if (sessionId) { heartbeat.mutate({ sessionId, active: false }); setTimer.mutate({ sessionId, running: false }); } setPhase("break"); setRemaining(BREAK); }
-    else { setPhase("idle"); setRemaining(FOCUS); }
-  }, [remaining, phase, sessionId]);
-  async function startSession() {
-    const result = await start.mutateAsync({ videoUrl: url, lessonTitle: lessonTitle || undefined, requestedMode: "auto", subject: "other" });
-    setSessionId(result.id); setPhase("watching"); setRemaining(FOCUS); await setTimer.mutateAsync({ sessionId: result.id, running: true });
-    await Linking.openURL(url);
-  }
-  async function stop() { if (sessionId) await end.mutateAsync({ sessionId }); setSessionId(null); setPhase("idle"); setRemaining(FOCUS); }
-  return <ScreenContainer><ScrollView contentContainerStyle={styles.content}><Pressable onPress={() => router.back()}><Text style={styles.back}>‹ رجوع</Text></Pressable><Text style={styles.title}>فيديو المذاكرة</Text><Text style={styles.subtitle}>شغّل الفيديو بأمان، والتطبيق هيتابع دورة 45/15.</Text>{phase === "idle" ? <View style={styles.form}><TextInput value={lessonTitle} onChangeText={setLessonTitle} placeholder="اسم الدرس (اختياري)" placeholderTextColor={colors.muted} style={styles.input} /><TextInput value={url} onChangeText={setUrl} placeholder="رابط YouTube أو المنصة" placeholderTextColor={colors.muted} autoCapitalize="none" keyboardType="url" style={[styles.input, styles.ltr]} /><Pressable disabled={!url.trim() || start.isPending} onPress={startSession} style={[styles.primary, !url.trim() && styles.disabled]}>{start.isPending ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryText}>ابدأ الفيديو والجلسة</Text>}</Pressable></View> : <View style={styles.timer}><Text style={styles.phase}>{phase === "watching" ? "وقت المشاهدة والتركيز" : "استراحة 15 دقيقة"}</Text><Text style={styles.time}>{clock(remaining)}</Text><Text style={styles.tip}>{phase === "watching" ? "الفيديو اتفتح، ركّز وخد ملاحظاتك." : "استراحة مستحقة. ارجع بعد ما تخلص."}</Text>{phase === "watching" ? <Pressable onPress={stop} style={styles.secondary}><Text style={styles.secondaryText}>إنهاء الجلسة</Text></Pressable> : null}</View>}</ScrollView></ScreenContainer>;
-}
+  const [lessonTitle, setLessonTitle] = useState(params.lesson ?? "");
+  const [error, setError] = useState("");
+  const [noteTitle, setNoteTitle] = useState("");
+  const [noteContent, setNoteContent] = useState("");
+  const [editingNoteId, setEditingNoteId] = useState<number | null>(null);
+  const [editingTitle, setEditingTitle] = useState("");
+  const [editingContent, setEditingContent] = useState("");
+  const [elapsed, setElapsed] = useState(0);
+  const [running, setRunning] = useState(false);
+  const [progress, setProgress] = useState<"started" | "middle" | "finished" | "reviewed">("started");
+  const utils = trpc.useUtils();
+  const open = trpc.video.open.useQuery();
+  const currentQuery = trpc.video.current.useQuery({ subject });
+  const history = trpc.video.history.useQuery();
+  const breakQuery = trpc.planner.studyBreak.useQuery();
+  const [breakMinutes, setBreakMinutes] = useState("");
+  const session = currentQuery.data;
+  const refresh = async () => Promise.all([utils.video.open.invalidate(), utils.video.current.invalidate(), utils.video.history.invalidate()]);
+  const failed = (cause: unknown) => setError(cause instanceof Error ? cause.message : "تعذر تنفيذ الطلب.");
+  const start = trpc.video.start.useMutation({ onSuccess: async () => { setError(""); await refresh(); }, onError: failed });
+  const end = trpc.video.end.useMutation({ onSuccess: refresh, onError: failed });
+  const resume = trpc.video.resume.useMutation({ onSuccess: refresh, onError: failed });
+  const timer = trpc.video.setExternalTimer.useMutation({ onSuccess: () => setError(""), onError: failed });
+  const updateProgress = trpc.video.setProgress.useMutation({ onSuccess: refresh, onError: failed });
+  const createNote = trpc.video.createNote.useMutation({ onSuccess: async () => { setNoteTitle(""); setNoteContent(""); setError(""); await refresh(); }, onError: failed });
+  const updateNote = trpc.video.updateNote.useMutation({ onSuccess: refresh, onError: failed });
+  const deleteNote = trpc.video.deleteNote.useMutation({ onSuccess: refresh, onError: failed });
+  const saveBreak = trpc.planner.setStudyBreak.useMutation({ onSuccess: () => { setBreakMinutes(""); void breakQuery.refetch(); }, onError: failed });
+  useEffect(() => { if (!running) return; const id = setInterval(() => setElapsed(value => value + 1), 1000); return () => clearInterval(id); }, [running]);
+  useEffect(() => { if (session) { setElapsed(session.activeSeconds); setProgress(session.manualProgress); setRunning(session.phase === "focus"); } else { setElapsed(0); setRunning(false); } }, [session?.id, session?.activeSeconds, session?.phase]);
+  const past = history.data ?? [];
+  const currentNotes = session?.notes ?? [];
+  const localError = useMemo(() => url.trim() && !/^https?:\/\/\S+$/i.test(url.trim()) ? "استخدم رابطًا يبدأ بـ http:// أو https://." : "", [url]);
 
-const styles = StyleSheet.create({ content: { padding: 20, paddingBottom: 40 }, back: { color: colors.primary, fontWeight: "800", textAlign: "right", fontSize: 16 }, title: { color: colors.foreground, fontSize: 29, fontWeight: "900", textAlign: "right", marginTop: 18 }, subtitle: { color: colors.muted, textAlign: "right", marginTop: 6, marginBottom: 20, lineHeight: 22 }, form: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 20, padding: 15, gap: 12 }, input: { borderWidth: 1, borderColor: colors.border, borderRadius: 13, padding: 13, color: colors.foreground, textAlign: "right", fontSize: 16 }, ltr: { textAlign: "left", writingDirection: "ltr" }, primary: { backgroundColor: colors.primary, padding: 15, borderRadius: 13, alignItems: "center" }, primaryText: { color: "#fff", fontWeight: "900" }, disabled: { opacity: 0.45 }, timer: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 25, alignItems: "center", padding: 30, marginTop: 10 }, phase: { color: colors.primary, fontWeight: "900", fontSize: 17 }, time: { color: colors.foreground, fontSize: 56, fontWeight: "900", marginVertical: 16 }, tip: { color: colors.muted, textAlign: "center", marginBottom: 20 }, secondary: { backgroundColor: colors.primarySoft, padding: 13, paddingHorizontal: 24, borderRadius: 12 }, secondaryText: { color: colors.primary, fontWeight: "900" },
+  async function startSession() {
+    if (localError) { setError(localError); return; }
+    if (!url.trim()) return;
+    try {
+      const safeUrl = new URL(url.trim());
+      if (safeUrl.protocol !== "http:" && safeUrl.protocol !== "https:") throw new Error("استخدم رابط ويب صالحًا.");
+      await start.mutateAsync({ videoUrl: safeUrl.toString(), lessonTitle: lessonTitle.trim() || undefined, requestedMode: "external", subject });
+      const opened = await Linking.openURL(safeUrl.toString()).then(() => true).catch(() => false);
+      if (!opened) setError("بدأت الجلسة، لكن تعذر فتح الرابط على الجهاز.");
+    } catch (cause) { failed(cause); }
+  }
+  async function toggleTimer() {
+    if (!session) return;
+    const next = !running;
+    setRunning(next);
+    await timer.mutateAsync({ sessionId: session.id, running: next, elapsedMinutes: Math.floor(elapsed / 60) });
+  }
+  async function finish() {
+    if (!session) return;
+    setRunning(false);
+    await end.mutateAsync({ sessionId: session.id });
+    setError("");
+  }
+
+  return <ScreenContainer><ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <Pressable onPress={() => router.back()}><Text style={styles.back}>رجوع</Text></Pressable>
+    <Text style={styles.title}>فيديو المذاكرة + التركيز</Text>
+    <Text style={styles.subtitle}>شغّل الدرس، احتفظ بملاحظاته، وسجّل تقدّمك من نفس الشاشة.</Text>
+    {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
+    <View style={styles.card}><Text style={styles.section}>جلسات المواد</Text><View style={styles.choices}>{subjects.filter(item => item.id !== "german" || open.data?.some(entry => entry.subject === "german")).map(item => <Action key={item.id} label={item.label} selected={item.id === subject} onPress={() => setSubject(item.id)} />)}</View></View>
+    {open.isLoading || currentQuery.isLoading ? <ActivityIndicator color={colors.primary} /> : open.isError || currentQuery.isError ? <Action label="إعادة تحميل الجلسات" onPress={() => { open.refetch(); currentQuery.refetch(); }} /> : <>
+      {!session ? <View style={styles.card}>
+        <Text style={styles.section}>جلسة جديدة · {subjects.find(item => item.id === subject)?.label}</Text>
+        <TextInput value={lessonTitle} onChangeText={setLessonTitle} maxLength={220} placeholder="عنوان الدرس (اختياري)" placeholderTextColor={colors.muted} style={styles.input} />
+        <TextInput value={url} onChangeText={setUrl} maxLength={2000} autoCapitalize="none" keyboardType="url" placeholder="رابط YouTube أو منصة الدرس" placeholderTextColor={colors.muted} style={[styles.input, styles.ltr]} />
+        {localError ? <Text style={styles.error}>{localError}</Text> : null}
+        <Action label={start.isPending ? "جارٍ بدء الجلسة…" : "ابدأ جلسة الفيديو"} disabled={!url.trim() || !!localError || start.isPending} onPress={startSession} />
+      </View> : <>
+        <View style={styles.card}>
+          <Text style={styles.section}>{session.lessonTitle || session.videoUrl}</Text>
+          <Text style={styles.muted}>الجلسة الخارجية · {session.manualProgress === "finished" ? "انتهى الشرح" : "جلسة مستمرة"}</Text>
+          <View style={styles.timer}><Text style={styles.time}>{clock(elapsed)}</Text><Text style={styles.muted}>الوقت المسجل للجلسة</Text></View>
+          <View style={styles.choices}><Action label={running ? "إيقاف المؤقت" : "استكمال المؤقت"} disabled={timer.isPending} onPress={toggleTimer} /><Action label="فتح الفيديو" onPress={() => Linking.openURL(session.videoUrl)} /></View>
+          <Text style={styles.label}>حالة الدرس</Text><View style={styles.choices}>{(["started", "middle", "finished", "reviewed"] as const).map(value => <Action key={value} label={value === "started" ? "لسه بادئ" : value === "middle" ? "في النص" : value === "finished" ? "خلصت الشرح" : "راجعت الواجب"} selected={session.manualProgress === value} onPress={() => { setProgress(value); updateProgress.mutate({ sessionId: session.id, progress: value }); }} />)}</View>
+          <Action label="إنهاء الجلسة" disabled={end.isPending} onPress={() => Alert.alert("إنهاء الجلسة؟", "سيتم حفظ الوقت المسجل وإغلاق الجلسة.", [{ text: "رجوع", style: "cancel" }, { text: "إنهاء", onPress: finish }])} />
+        </View>
+        <View style={styles.card}><Text style={styles.section}>استراحة المذاكرة</Text><Text style={styles.muted}>الاستراحة الحالية: {breakQuery.data?.minutes ?? 15} دقيقة</Text><View style={styles.choices}>{[5, 10, 15, 20].map(value => <Action key={value} label={`${value} دقيقة`} selected={(breakQuery.data?.minutes ?? 15) === value} onPress={() => saveBreak.mutate({ minutes: value })} />)}</View><Action label="افتح مؤقت التركيز" onPress={() => router.push("/(tabs)/focus")} /></View>
+        <View style={styles.card}><Text style={styles.section}>ملاحظات الجلسة</Text><TextInput value={noteTitle} onChangeText={setNoteTitle} maxLength={220} placeholder="عنوان الملاحظة" placeholderTextColor={colors.muted} style={styles.input} /><TextInput value={noteContent} onChangeText={setNoteContent} maxLength={30000} multiline placeholder="اكتب ملاحظتك" placeholderTextColor={colors.muted} style={[styles.input, styles.multiline]} /><Action label="حفظ الملاحظة" disabled={!noteTitle.trim() || !noteContent.trim() || createNote.isPending} onPress={() => createNote.mutate({ sessionId: session.id, title: noteTitle.trim(), content: noteContent.trim() })} />
+          {!currentNotes.length ? <Text style={styles.empty}>لا توجد ملاحظات محفوظة لهذه الجلسة.</Text> : currentNotes.map(note => <View key={note.id} style={styles.note}>{editingNoteId === note.id ? <><TextInput value={editingTitle} onChangeText={setEditingTitle} maxLength={220} placeholder="عنوان الملاحظة" placeholderTextColor={colors.muted} style={styles.input} /><TextInput value={editingContent} onChangeText={setEditingContent} maxLength={30000} multiline placeholder="محتوى الملاحظة" placeholderTextColor={colors.muted} style={[styles.input, styles.multiline]} /><View style={styles.choices}><Action label="حفظ" disabled={!editingTitle.trim() || !editingContent.trim() || updateNote.isPending} onPress={() => updateNote.mutate({ noteId: note.id, title: editingTitle.trim(), content: editingContent.trim() }, { onSuccess: () => setEditingNoteId(null) })} /><Action label="إلغاء" onPress={() => setEditingNoteId(null)} /></View></> : <><Text style={styles.cardTitle}>{note.title}</Text><Text style={styles.body}>{note.content}</Text><View style={styles.choices}><Action label="تعديل" onPress={() => { setEditingNoteId(note.id); setEditingTitle(note.title); setEditingContent(note.content); }} /><Action label="حذف" onPress={() => Alert.alert("حذف الملاحظة؟", note.title, [{ text: "إلغاء", style: "cancel" }, { text: "حذف", style: "destructive", onPress: () => deleteNote.mutate({ noteId: note.id }) }])} /></View></>}</View>)}
+        </View>
+      </>}
+    </>}
+    <View style={styles.card}><Text style={styles.section}>سجل الجلسات</Text>{history.isLoading ? <ActivityIndicator color={colors.primary} /> : !past.length ? <Text style={styles.empty}>ستظهر الجلسات السابقة هنا.</Text> : past.slice(0, 15).map(item => <View key={item.id} style={styles.history}><Text style={styles.cardTitle}>{item.lessonTitle || item.videoUrl}</Text><Text style={styles.muted}>{subjects.find(value => value.id === item.subject)?.label ?? "مادة أخرى"} · {Math.floor(item.activeSeconds / 60)} دقيقة · {item.manualProgress === "reviewed" ? "تمت المراجعة" : item.manualProgress === "finished" ? "انتهى الشرح" : "جلسة"}</Text></View>)}</View>
+  </ScrollView></ScreenContainer>;
+}
+function Action({ label, onPress, disabled, selected }: { label: string; onPress: () => void; disabled?: boolean; selected?: boolean }) { return <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={[styles.action, selected && styles.selected, disabled && styles.disabled]}><Text style={[styles.actionText, selected && styles.selectedText]}>{label}</Text></Pressable>; }
+const styles = StyleSheet.create({
+  content: { padding: 20, paddingBottom: 50, gap: 11 }, back: { color: colors.primary, textAlign: "right", fontWeight: "800" }, title: { color: colors.foreground, fontSize: 27, fontWeight: "900", textAlign: "right", marginTop: 12 }, subtitle: { color: colors.muted, textAlign: "right", lineHeight: 21 }, section: { color: colors.foreground, textAlign: "right", fontWeight: "900", fontSize: 18 }, label: { color: colors.foreground, textAlign: "right", fontWeight: "800" },
+  card: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: 17, padding: 14, gap: 10 }, choices: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 7 }, action: { backgroundColor: colors.primarySoft, borderRadius: 10, paddingHorizontal: 11, paddingVertical: 10 }, actionText: { color: colors.primary, fontWeight: "800" }, selected: { backgroundColor: colors.primary }, selectedText: { color: "#fff" }, disabled: { opacity: 0.45 }, input: { borderColor: colors.border, borderWidth: 1, borderRadius: 11, padding: 12, color: colors.foreground, textAlign: "right" }, ltr: { textAlign: "left" }, multiline: { minHeight: 90, textAlignVertical: "top" },
+  timer: { backgroundColor: colors.primarySoft, borderRadius: 16, padding: 16, alignItems: "center" }, time: { color: colors.primary, fontSize: 35, fontWeight: "900", fontVariant: ["tabular-nums"] }, muted: { color: colors.muted, textAlign: "right", lineHeight: 21 }, error: { color: colors.error, textAlign: "right" }, empty: { color: colors.muted, textAlign: "center", padding: 12 }, note: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10, gap: 7 }, cardTitle: { color: colors.foreground, textAlign: "right", fontWeight: "800" }, body: { color: colors.foreground, textAlign: "right", lineHeight: 22 }, history: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 9, gap: 4 },
 });

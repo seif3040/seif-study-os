@@ -10,6 +10,8 @@ const items = [
   { title: "خطة المذاكرة", detail: "المواد والفصول وتقدم الدروس", route: "/plan" },
   { title: "العادات والأهداف", detail: "إكمال العادة ورفع تقدم الهدف", route: "/habits-goals" },
   { title: "الامتحانات والفلاش كاردز", detail: "اختبارات ومراجعة الكروت", route: "/exams-flashcards" },
+  { title: "القرآن الكريم", detail: "اختر السورة والقارئ واستمع للتلاوة", route: "/quran" },
+  { title: "الإعدادات", detail: "إعدادات الحساب والتطبيق", route: "/settings" },
   { title: "مصادر الدروس", detail: "المدرسون والمنصات وخطة كل مادة", route: "/lesson-sources" },
   { title: "سجل Coins", detail: "الرصيد والمعاملات", route: "/coins" },
   { title: "المتراكم", detail: "دروس متأخرة وخطة وقت المذاكرة", route: "/backlog" },

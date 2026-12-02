@@ -1,6 +1,6 @@
 # Current website to Android parity audit
 
-Compared the current GitHub `main` website routes in `client/src/App.tsx` (commit `919b2a9495b2a1d7785ef608b09b7a8bb7b8016d`) against the Android routes in `mobile/app`. The local checkout is 167 commits behind its cached `origin/main`, so its website files are not the current website. The authenticated browser and a physical Android device were unavailable for visual QA.
+Compared the current GitHub `main` website routes in `client/src/App.tsx` (commit `c2da1a6869d63c3027458b1d5b53cc1f26ae48d5`) against the Android routes in `mobile/app`. The local checkout is 167 commits behind its cached `origin/main`, so its website files are not the current website. The authenticated browser and a physical Android device were unavailable for visual QA.
 
 | Current website route | Android route | Status |
 | --- | --- | --- |
@@ -12,18 +12,19 @@ Compared the current GitHub `main` website routes in `client/src/App.tsx` (commi
 | Lesson journey (`/study-plan/lesson/:id`) | lesson/[id] | Lesson status, notes, homework, related exams and chapter progress; contextual video and mistake links remain |
 | Lesson sources (`/lesson-sources`) | lesson-sources | New native CRUD route, requires device QA |
 | Calendar, tasks, daily (`/calendar`) | calendar, tabs/tasks | Partial list and task CRUD; no full planner |
-| Study studio (`/study-video`) | video, tabs/focus | Partial video and timer; not the current studio |
+| Study studio (`/study-video`) | video, tabs/focus | Partial: external video sessions, session notes/history and focus timer; no unified studio or local-file playback |
 | Study library, homework, mistakes, year review | study-library | Partial: books, book homework, essay mistakes, review schedule; online homework, detailed book progress and mistakes practice remain |
 | Assessments (`/assessments`) | assessments | Subject/unit list, status filters, complete/backlog actions; device QA remains |
 | Exams (`/exams`) | exams-flashcards | Partial: create, attempt score, archive and flashcards |
-| Exam prep (`/exams/prep/:id`) | none | Missing |
+| Exam prep (`/exams/prep/:id`) | exam-prep/[id] | Readiness, linked lessons and mistake practice; open from each exam; device QA remains |
 | Notebooks (`/notebooks`) | notebooks | Partial native features; needs current web comparison |
-| Quran (`/quran`) | none | Missing |
+| Quran (`/quran`) | quran | Surah search/list, reciter selection and external audio playback; no in-app player or translation |
 | Analytics (`/analytics`) | insights | Partial overview |
 | Rewards (`/rewards`) | rewards | Partial catalog/purchase |
-| Coins (`/coins`) | coins | New native balance and ledger route, requires device QA |
-| Settings (`/settings`) | none | Missing |
+| Coins (`/coins`) | coins | Balance and ledger route; device QA remains |
+| Settings (`/settings`) | settings | Local focus duration preference, wired to the focus timer, and sign out; does not cover website account/theme controls |
+
 
 The original mobile shell also has routes for habits/goals, achievements, assistant and study hub. Some of these are no longer independent website routes and need to be reconciled with the current navigation. This is not page-by-page parity yet.
 
-Implemented locally in this pass: Welcome recap, Today overview and tasks, cross-workspace search, task editing/deletion, explicit subject/chapter selection, habit/goal editing/deletion, exam attempt entry and deck selection, lesson sources and Coins screens. The changed TSX files parse and `git diff --check` passes. Full typecheck/build cannot run locally because the Expo package store is missing dependencies; the branch adds a CI check. Before calling the native app complete, validate each current page interaction and layout, run CI, and test an Android build on a device.
+Implemented in this pass: Welcome recap, Today overview and tasks, cross-workspace search, task editing/deletion, explicit subject/chapter selection, habit/goal editing/deletion, exam attempt entry and deck selection, lesson sources and Coins screens, exam preparation, Quran audio access, focus duration settings, and a fuller video-study session flow. The changed TSX files parse and `git diff --check` passes. Full typecheck/build cannot run locally because the Expo package store is missing dependencies; the branch adds a CI check. Before calling the native app complete, validate each current page interaction and layout, run CI, and test an Android build on a device.
