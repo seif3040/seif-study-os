@@ -4,6 +4,7 @@ import ExtensionStudySync from "@/components/ExtensionStudySync";
 import { StudyInbox } from "@/components/StudyInbox";
 import { TodayLayoutControl, TodayLayoutProvider } from "@/components/TodayLayout";
 import StudyAlerts from "@/components/StudyAlerts";
+import OfflineTools from "@/components/OfflineTools";
 import StudyPrompts from "@/components/StudyPrompts";
 import { StudyReminders } from "@/components/StudyReminders";
 import { useAuth } from "@/_core/hooks/useAuth";
