@@ -7,12 +7,13 @@ import { useMobileAuth } from "@/hooks/use-mobile-auth";
 
 export default function LoginScreen() {
   const { signIn } = useMobileAuth();
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   async function submit() {
     setBusy(true); setError("");
-    try { await signIn(password); router.replace("/(tabs)"); }
+    try { await signIn(email, password); router.replace("/(tabs)"); }
     catch (e) { setError(e instanceof Error ? e.message : "تعذّر تسجيل الدخول."); }
     finally { setBusy(false); }
   }
@@ -22,11 +23,11 @@ export default function LoginScreen() {
       <Text style={styles.title}>Seif Study OS</Text>
       <Text style={styles.subtitle}>مذاكرتك في جيبك، وكل إنجازاتك محفوظة على نفس حسابك.</Text>
       <Text style={styles.label}>البريد</Text>
-      <TextInput value="seif94803@gmail.com" editable={false} style={[styles.input, styles.ltr]} />
+      <TextInput value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" style={[styles.input, styles.ltr]} />
       <Text style={styles.label}>كلمة المرور</Text>
       <TextInput value={password} onChangeText={setPassword} placeholder="أدخل كلمة المرور" placeholderTextColor={colors.muted} secureTextEntry style={[styles.input, styles.ltr]} onSubmitEditing={submit} />
       {error ? <Text style={styles.error}>{error}</Text> : null}
-      <Pressable disabled={!password || busy} onPress={submit} style={({ pressed }) => [styles.button, (!password || busy) && styles.disabled, pressed && styles.pressed]}>
+      <Pressable disabled={!email.trim() || !password || busy} onPress={submit} style={({ pressed }) => [styles.button, (!email.trim() || !password || busy) && styles.disabled, pressed && styles.pressed]}>
         {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>تسجيل الدخول</Text>}
       </Pressable>
     </View>

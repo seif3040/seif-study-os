@@ -25,4 +25,5 @@ jobs:
         with:
           name: mobile-lockfile
           path: mobile/pnpm-lock.yaml
+      - run: git diff -- mobile/pnpm-lock.yaml
       - run: pnpm --dir mobile check

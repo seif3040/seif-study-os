@@ -4,7 +4,7 @@ import { getSessionToken, signIn as requestSignIn, signOut as requestSignOut } f
 const AuthContext = createContext<{
   authenticated: boolean;
   loading: boolean;
-  signIn: (password: string) => Promise<void>;
+  signIn: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
 } | null>(null);
 

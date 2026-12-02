@@ -28,3 +28,13 @@ Compared the current GitHub `main` website routes in `client/src/App.tsx` (commi
 The original mobile shell also has routes for habits/goals, achievements, assistant and study hub. Some of these are no longer independent website routes and need to be reconciled with the current navigation. This is not page-by-page parity yet.
 
 Implemented in this pass: Welcome recap, Today overview and tasks, cross-workspace search, task editing/deletion, explicit subject/chapter selection, habit/goal editing/deletion, exam attempt entry and deck selection, lesson sources and Coins screens, exam preparation, Quran audio access, focus duration settings, a fuller video-study session flow, a month-grid calendar with weekly classes/reviews, direct search deep links, contextual lesson video/mistakes navigation, backlog scheduling into today’s free slot, and Today resume/weekly-effort controls. The changed TSX files parse and `git diff --check` passes. Full typecheck/build cannot run locally because the Expo package store is missing dependencies; the branch adds a CI check. Before calling the native app complete, validate each current page interaction and layout, run CI, and test an Android build on a device.
+
+## Follow-up porting pass
+
+- Study studio: local video selection and in-app playback, with a focus timer and break controls on the same route. External video sessions remain separate from local media history.
+- Study library: online homework creation, per-lesson book completion, and mistake answers revealed on demand before marking.
+- Quran: in-app audio controls and English verse translation loaded for the chosen surah.
+- Analytics and rewards: per-subject metrics, purchase history, and reward creation/visibility for admins.
+- Settings: editable sign-in email, server backup creation/export/restore preview, and independent account creation for admins. Appearance controls still require a shared app-wide theme implementation.
+- Notebooks: compared with current website, added notebook switching, explanation, source size checks and quiz creation.
+- Android hardware QA cannot be claimed without a connected device or emulator.

@@ -4,6 +4,9 @@ import { router, useLocalSearchParams } from "expo-router";
 import { ScreenContainer } from "@/components/screen-container";
 import { colors } from "@/constants/theme";
 import { trpc } from "@/lib/trpc";
+import * as DocumentPicker from "expo-document-picker";
+import * as FileSystem from "expo-file-system/legacy";
+import { VideoView, useVideoPlayer } from "expo-video";
 
 const subjects = [
   { id: "arabic", label: "العربي" }, { id: "history", label: "التاريخ" }, { id: "english", label: "الإنجليزي" },
@@ -13,6 +16,14 @@ type Subject = (typeof subjects)[number]["id"];
 const clock = (seconds: number) => `${String(Math.floor(seconds / 3600)).padStart(2, "0")}:${String(Math.floor(seconds % 3600 / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
 
 export default function VideoScreen() {
+  const [localUri, setLocalUri] = useState<string | null>(null);
+  const [focusPhase, setFocusPhase] = useState<"idle" | "study" | "break">("idle");
+  const [focusLeft, setFocusLeft] = useState(45 * 60);
+  const [focusId, setFocusId] = useState<number | null>(null);
+  const [focusRunning, setFocusRunning] = useState(false);
+  const focusStart = trpc.pomodoro.start.useMutation();
+  const focusPause = trpc.pomodoro.setPaused.useMutation();
+  const focusComplete = trpc.pomodoro.complete.useMutation();
   const params = useLocalSearchParams<{ subject?: string; lesson?: string }>();
   const initialSubject = subjects.find(item => item.id === params.subject)?.id ?? "other";
   const [subject, setSubject] = useState<Subject>(initialSubject);
@@ -45,6 +56,29 @@ export default function VideoScreen() {
   const deleteNote = trpc.video.deleteNote.useMutation({ onSuccess: refresh, onError: failed });
   const saveBreak = trpc.planner.setStudyBreak.useMutation({ onSuccess: () => { void breakQuery.refetch(); }, onError: failed });
   useEffect(() => { if (!running) return; const id = setInterval(() => setElapsed(value => value + 1), 1000); return () => clearInterval(id); }, [running]);
+  useEffect(() => { if (!focusRunning) return; const id = setInterval(() => setFocusLeft(value => Math.max(0, value - 1)), 1000); return () => clearInterval(id); }, [focusRunning]);
+  useEffect(() => { if (focusLeft !== 0 || !focusRunning) return; if (focusPhase === "study") { if (focusId) focusComplete.mutate({ sessionId: focusId }); setFocusPhase("break"); setFocusLeft(15 * 60); } else if (focusPhase === "break") { setFocusPhase("idle"); setFocusRunning(false); } }, [focusLeft, focusRunning, focusPhase, focusId]);
+  async function chooseLocalVideo() {
+    try {
+      const picked = await DocumentPicker.getDocumentAsync({ type: "video/*", copyToCacheDirectory: true });
+      if (picked.canceled || !picked.assets[0]) return;
+      const asset = picked.assets[0];
+      const extension = asset.name.match(/\.(mp4|mov|m4v|webm)$/i)?.[1]?.toLowerCase() ?? "mp4";
+      const destination = FileSystem.documentDirectory ? `${FileSystem.documentDirectory}study-${Date.now()}.${extension}` : asset.uri;
+      if (destination !== asset.uri) await FileSystem.copyAsync({ from: asset.uri, to: destination });
+      setLocalUri(destination);
+      setLessonTitle(value => value || asset.name);
+    } catch (cause) { failed(cause); }
+  }
+  async function startFocusHere() {
+    try { const result = await focusStart.mutateAsync({ plannedMinutes: 45 }); setFocusId(result.id); setFocusLeft(45 * 60); setFocusPhase("study"); setFocusRunning(true); }
+    catch (cause) { failed(cause); }
+  }
+  async function toggleFocusHere() {
+    if (!focusId || focusPhase !== "study") return;
+    try { await focusPause.mutateAsync({ sessionId: focusId, paused: focusRunning }); setFocusRunning(!focusRunning); }
+    catch (cause) { failed(cause); }
+  }
   useEffect(() => { if (session) { setElapsed(session.activeSeconds); setProgress(session.manualProgress); setRunning(session.phase === "watching"); } else { setElapsed(0); setRunning(false); } }, [session?.id, session?.activeSeconds, session?.phase]);
   const past = history.data ?? [];
   const currentNotes = past.find(item => item.id === session?.id)?.notes ?? [];
@@ -81,6 +115,8 @@ export default function VideoScreen() {
     <Text style={styles.title}>فيديو المذاكرة + التركيز</Text>
     <Text style={styles.subtitle}>شغّل الدرس، احتفظ بملاحظاته، وسجّل تقدّمك من نفس الشاشة.</Text>
     {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
+    <View style={styles.card}><Text style={styles.section}>فيديو من الجهاز</Text><Action label="اختيار ملف فيديو" onPress={() => void chooseLocalVideo()} />{localUri ? <LocalVideo uri={localUri} /> : null}</View>
+    <View style={styles.card}><Text style={styles.section}>مؤقّت المذاكرة والبريك</Text><Text style={styles.time}>{clock(focusLeft)}</Text><Text style={styles.muted}>{focusPhase === "study" ? "مذاكرة" : focusPhase === "break" ? "استراحة 15 دقيقة" : "جاهز للبدء"}</Text>{focusPhase === "idle" ? <Action label="ابدأ 45 دقيقة" disabled={focusStart.isPending} onPress={() => void startFocusHere()} /> : focusPhase === "study" ? <Action label={focusRunning ? "إيقاف مؤقت" : "استكمال"} disabled={focusPause.isPending} onPress={() => void toggleFocusHere()} /> : null}</View>
     <View style={styles.card}><Text style={styles.section}>جلسات المواد</Text><View style={styles.choices}>{visibleSubjects.map(item => (
         <Action key={item.id} label={item.label} selected={item.id === subject} onPress={() => setSubject(item.id)} />
       ))}</View></View>
@@ -110,6 +146,7 @@ export default function VideoScreen() {
   </ScrollView></ScreenContainer>;
 }
 function Action({ label, onPress, disabled, selected }: { label: string; onPress: () => void; disabled?: boolean; selected?: boolean }) { return <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={[styles.action, selected && styles.selected, disabled && styles.disabled]}><Text style={[styles.actionText, selected && styles.selectedText]}>{label}</Text></Pressable>; }
+function LocalVideo({ uri }: { uri: string }) { const player = useVideoPlayer(uri); return <VideoView player={player} nativeControls allowsFullscreen style={{ width: "100%", height: 230 }} />; }
 const styles = StyleSheet.create({
   content: { padding: 20, paddingBottom: 50, gap: 11 }, back: { color: colors.primary, textAlign: "right", fontWeight: "800" }, title: { color: colors.foreground, fontSize: 27, fontWeight: "900", textAlign: "right", marginTop: 12 }, subtitle: { color: colors.muted, textAlign: "right", lineHeight: 21 }, section: { color: colors.foreground, textAlign: "right", fontWeight: "900", fontSize: 18 }, label: { color: colors.foreground, textAlign: "right", fontWeight: "800" },
   card: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: 17, padding: 14, gap: 10 }, choices: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 7 }, action: { backgroundColor: colors.primarySoft, borderRadius: 10, paddingHorizontal: 11, paddingVertical: 10 }, actionText: { color: colors.primary, fontWeight: "800" }, selected: { backgroundColor: colors.primary }, selectedText: { color: "#fff" }, disabled: { opacity: 0.45 }, input: { borderColor: colors.border, borderWidth: 1, borderRadius: 11, padding: 12, color: colors.foreground, textAlign: "right" }, ltr: { textAlign: "left" }, multiline: { minHeight: 90, textAlignVertical: "top" },

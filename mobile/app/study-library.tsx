@@ -19,6 +19,9 @@ export default function StudyLibraryScreen() {
   const [bookTitle, setBookTitle] = useState("");
   const [homeworkPrompt, setHomeworkPrompt] = useState("");
   const [pages, setPages] = useState("");
+  const [platform, setPlatform] = useState("");
+  const [onlineUrl, setOnlineUrl] = useState("");
+  const [revealed, setRevealed] = useState<string | null>(null);
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState("");
   const [error, setError] = useState("");
@@ -26,7 +29,7 @@ export default function StudyLibraryScreen() {
   const plan = trpc.studyPlan.list.useQuery();
   const utils = trpc.useUtils();
   const save = trpc.planner.saveStudyResource.useMutation({
-    onSuccess: async () => { setError(""); setBookTitle(""); setHomeworkPrompt(""); setPages(""); setQuestion(""); setAnswer(""); await utils.planner.list.invalidate(); },
+    onSuccess: async () => { setError(""); setBookTitle(""); setHomeworkPrompt(""); setPages(""); setPlatform(""); setOnlineUrl(""); setQuestion(""); setAnswer(""); await utils.planner.list.invalidate(); },
     onError: cause => setError(cause.message),
   });
   const finishYear = trpc.planner.finishYearReview.useMutation({
@@ -52,6 +55,11 @@ export default function StudyLibraryScreen() {
         <TextInput value={bookTitle} onChangeText={setBookTitle} maxLength={180} placeholder="اسم الكتاب" placeholderTextColor={colors.muted} style={styles.input} />
         <Action label="إضافة الكتاب" disabled={!subjectId || !bookTitle.trim() || save.isPending} onPress={() => subjectId && save.mutate({ type: "book", item: { id: localUuid(), title: bookTitle.trim(), subjectId, through: null, backlog: [] } })} />
         <Text style={styles.section}>كتبي</Text>
+        {books.filter(book => !subjectId || book.subjectId === subjectId).map(book => <View key={book.id + "-progress"} style={styles.card}>
+          <Text style={styles.cardTitle}>{book.title} · Book progress</Text>
+          <Text style={styles.muted}>Solved: {book.solvedLessonIds?.length ?? 0} / {rows.filter(row => row.subject.id === book.subjectId && row.lesson).length}</Text>
+          {rows.filter(row => row.subject.id === book.subjectId && row.lesson).map(row => <View key={row.lesson!.id} style={styles.choices}><Text style={styles.muted}>{row.chapter?.title} · {row.lesson!.title}</Text><Action label={book.solvedLessonIds?.includes(row.lesson!.id) ? "Solved" : "Mark solved"} disabled={save.isPending || book.solvedLessonIds?.includes(row.lesson!.id)} onPress={() => save.mutate({ type: "solveBookLesson", id: book.id, lessonId: row.lesson!.id })} /></View>)}
+        </View>)}
         {!books.length ? <Text style={styles.empty}>لسه مفيش كتب.</Text> : books.map(book => <View key={book.id} style={styles.card}><Text style={styles.cardTitle}>{book.title}</Text><Text style={styles.muted}>{subjects.find(([id]) => id === book.subjectId)?.[1] ?? "مادة"} · {book.solvedLessonIds?.length ?? 0} دروس محلولة</Text></View>)}
       </> : section === "homework" ? <>
         <Text style={styles.section}>واجبات الدروس</Text>
@@ -60,6 +68,10 @@ export default function StudyLibraryScreen() {
         <TextInput value={homeworkPrompt} onChangeText={setHomeworkPrompt} maxLength={900} placeholder="تفاصيل الواجب" placeholderTextColor={colors.muted} style={styles.input} />
         <TextInput value={pages} onChangeText={setPages} maxLength={120} placeholder="الصفحات المطلوبة" placeholderTextColor={colors.muted} style={styles.input} />
         <Action label="إضافة واجب الكتاب" disabled={!lessonId || !selectedBook || !pages.trim() || save.isPending} onPress={() => lessonId && selectedBook && save.mutate({ type: "homework", item: { id: localUuid(), kind: "book", lessonId, bookId: selectedBook.id, pages: pages.trim(), prompt: homeworkPrompt.trim() } })} />
+        <Text style={styles.section}>Online homework</Text>
+        <TextInput value={platform} onChangeText={setPlatform} maxLength={180} placeholder="Platform name" placeholderTextColor={colors.muted} style={styles.input} />
+        <TextInput value={onlineUrl} onChangeText={setOnlineUrl} maxLength={2000} autoCapitalize="none" keyboardType="url" placeholder="https://..." placeholderTextColor={colors.muted} style={styles.input} />
+        <Action label="Save online assignment" disabled={!lessonId || !platform.trim() || !/^https?:\/\/[^\s]+$/i.test(onlineUrl.trim()) || save.isPending} onPress={() => lessonId && save.mutate({ type: "homework", item: { id: localUuid(), kind: "online", lessonId, platform: platform.trim(), url: onlineUrl.trim(), prompt: homeworkPrompt.trim() } })} />
         {!resources?.homework.length ? <Text style={styles.empty}>لسه مفيش واجبات.</Text> : resources.homework.map(item => <View key={item.id} style={styles.card}>
           <Text style={styles.cardTitle}>{rows.find(row => row.lesson?.id === item.lessonId)?.lesson?.title ?? "واجب درس"}</Text>
           {item.kind === "online" ? <Action label={item.platform} onPress={() => Linking.openURL(item.url)} /> : <Text style={styles.muted}>{books.find(book => book.id === item.bookId)?.title ?? "الكتاب"} · صفحات {item.pages}</Text>}
@@ -73,7 +85,8 @@ export default function StudyLibraryScreen() {
         <Action label="حفظ السؤال" disabled={!subjectId || !question.trim() || save.isPending} onPress={() => subjectId && save.mutate({ type: "mistake", item: { id: localUuid(), subjectId, question: question.trim(), answer: answer.trim(), kind: "essay", options: [] } })} />
         {!resources?.mistakes.length ? <Text style={styles.empty}>لسه مفيش أسئلة.</Text> : resources.mistakes.map(item => <View key={item.id} style={styles.card}>
           <Text style={styles.cardTitle}>{item.question}</Text><Text style={styles.muted}>{subjects.find(([id]) => id === item.subjectId)?.[1] ?? "مادة"} · سلسلة {item.streak}</Text>
-          {item.answer ? <Text style={styles.muted}>الإجابة: {item.answer}</Text> : null}
+          <Action label={revealed === item.id ? "Hide answer" : "Reveal answer"} onPress={() => setRevealed(revealed === item.id ? null : item.id)} />
+          {revealed === item.id && item.answer ? <Text style={styles.muted}>الإجابة: {item.answer}</Text> : null}
           <View style={styles.choices}><Action label="صح" disabled={save.isPending} onPress={() => save.mutate({ type: "check", id: item.id, correct: true })} /><Action label="غلط" disabled={save.isPending} onPress={() => save.mutate({ type: "check", id: item.id, correct: false })} /><Action label="حذف" disabled={save.isPending} onPress={() => Alert.alert("حذف السؤال؟", item.question, [{ text: "إلغاء", style: "cancel" }, { text: "حذف", style: "destructive", onPress: () => save.mutate({ type: "deleteMistake", id: item.id }) }])} /></View>
         </View>)}
       </> : <YearReviews rows={rows} completed={planner.data?.completedYearReviews ?? []} pending={finishYear.isPending} onFinish={(subjectId, day) => finishYear.mutate({ subjectId, day })} />}
