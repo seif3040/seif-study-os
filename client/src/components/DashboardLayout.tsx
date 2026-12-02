@@ -5,7 +5,6 @@ import ExtensionStudySync from "@/components/ExtensionStudySync";
 import { StudyInbox } from "@/components/StudyInbox";
 import { TodayLayoutControl, TodayLayoutProvider } from "@/components/TodayLayout";
 import StudyAlerts from "@/components/StudyAlerts";
-import ActivityPoints from "@/components/ActivityPoints";
 import StudyPrompts from "@/components/StudyPrompts";
 import { StudyReminders } from "@/components/StudyReminders";
 import OfflineTools from "@/components/OfflineTools";
@@ -28,7 +27,7 @@ import { useState } from "react";
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { loading, user } = useAuth();
   if (loading || !user) return <SignInGate />;
-  return <TodayLayoutProvider key={user.id} ownerId={user.id}><PlatformWorkspaceProvider><StudyNavigation><FullOfflineStatus />{children}<StudyPrompts key={user.id} /><ActivityPoints /><ExtensionStudySync /><StudyAlerts ownerId={user.id} /></StudyNavigation></PlatformWorkspaceProvider></TodayLayoutProvider>;
+  return <TodayLayoutProvider key={user.id} ownerId={user.id}><PlatformWorkspaceProvider><StudyNavigation><FullOfflineStatus />{children}<StudyPrompts key={user.id} /><ExtensionStudySync /><StudyAlerts ownerId={user.id} /></StudyNavigation></PlatformWorkspaceProvider></TodayLayoutProvider>;
 }
 
 function SignInGate() {

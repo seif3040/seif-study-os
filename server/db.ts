@@ -3088,27 +3088,6 @@ export async function prayerSchedule(day: string) {
   return prayers.map(prayer => ({ prayer, name: prayerNames[prayer], time: times[prayer] }));
 }
 
-export async function awardActivityPoint(userId: number, action: string) {
-  const cycle = await getActiveCycle(userId);
-  const { createHash } = await import("node:crypto");
-  const day = plannerToday();
-  const prefix = `activity:${userId}:${day}:`;
-  const referenceKey = prefix + createHash("sha256").update(action).digest("hex").slice(0, 24);
-  const db = await database();
-  return db.transaction(async tx => {
-    await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for("update");
-    const [existing] = await tx.select({ id: coinTransactions.id }).from(coinTransactions)
-      .where(eq(coinTransactions.referenceKey, referenceKey));
-    if (existing) return { awarded: false };
-    const [daily] = await tx.select({ total: count() }).from(coinTransactions)
-      .where(and(eq(coinTransactions.userId, userId), like(coinTransactions.referenceKey, prefix + "%")));
-    if (Number(daily?.total ?? 0) >= 100) return { awarded: false };
-    await tx.insert(coinTransactions).values({ userId, cycleId: cycle.id, amount: 1,
-      type: "earn", referenceKey, reason: "نشاط في الموقع" });
-    return { awarded: true };
-  });
-}
-
 async function applyAssessmentStatus(tx: StudyTransaction, state: PlannerState, userId: number, cycleId: number, id: number, status: AssessmentStatus) {
   if (!assessmentCatalog.some(item => item.id === id)) throw new Error("التقييم مش موجود.");
   const statuses = state.assessments ??= {};

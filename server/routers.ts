@@ -479,8 +479,6 @@ export const appRouter = router({
     create: protectedProcedure.input(z.object({ title: z.string().trim().min(1).max(200), startsAt: date, endsAt: date.optional(), eventType: z.enum(["important_date", "custom"]) })).mutation(({ ctx, input }) => db.createCalendarEvent(ctx.user.id, input)),
   }),
   economy: router({
-    activity: protectedProcedure.input(z.object({ action: z.string().trim().min(1).max(150) }))
-      .mutation(({ ctx, input }) => db.awardActivityPoint(ctx.user.id, input.action)),
     rates: protectedProcedure.query(() => db.listCoinRates()),
     setRate: adminProcedure.input(z.object({ key: z.enum(coinRateKeys), amount: z.number().int().min(0).max(1_000_000) }))
       .mutation(({ input }) => db.setCoinRate(input.key, input.amount)),
