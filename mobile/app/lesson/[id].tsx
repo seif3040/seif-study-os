@@ -26,7 +26,7 @@ export default function LessonJourneyScreen() {
         <Text style={styles.cardTitle}>{row?.progress?.status === "completed" ? "الدرس مكتمل" : "تقدم الدرس"} · {row?.progress?.progress ?? 0}%</Text>
         <View style={styles.track}><View style={[styles.fill, { width: `${row?.progress?.progress ?? 0}%` as `${number}%` }]} /></View>
         {lesson.notes ? <Text style={styles.muted}>{lesson.notes}</Text> : null}
-        <Action label="ابدأ مذاكرة" onPress={() => router.push("/video")} />
+        <Action label="ابدأ مذاكرة" onPress={() => router.push({ pathname: "/video", params: { subject: "other", lesson: lesson.title } } as never)} />
       </View>
       <Text style={styles.section}>واجب الدرس</Text>
       {planner.isLoading ? <ActivityIndicator color={colors.primary} /> : planner.isError ? <Action label="إعادة تحميل الواجبات" onPress={() => planner.refetch()} /> : !homework.length ? <Text style={styles.empty}>لسه مفيش واجب مرتبط بالدرس.</Text> : homework.map(item => <View key={item.id} style={styles.card}>
@@ -36,6 +36,7 @@ export default function LessonJourneyScreen() {
       <Text style={styles.section}>امتحانات الدرس</Text>
       {exams.isLoading ? <ActivityIndicator color={colors.primary} /> : exams.isError ? <Action label="إعادة تحميل الامتحانات" onPress={() => exams.refetch()} /> : !relatedExams.length ? <Text style={styles.empty}>لسه مفيش امتحان مربوط بالدرس.</Text> : relatedExams.map(item => <View key={item.exam.id} style={styles.card}><Text style={styles.cardTitle}>{item.exam.title}</Text>{item.attempts[0] ? <Text style={styles.muted}>آخر درجة {item.attempts[0].score}%</Text> : null}</View>)}
       <Action label="افتح الامتحانات" onPress={() => router.push("/exams-flashcards")} />
+      <Action label="Review mistakes for this lesson" onPress={() => router.push({ pathname: "/study-library", params: { section: "mistakes" } } as never)} />
       <View style={styles.card}><Text style={styles.section}>تقدم الفصل</Text><Text style={styles.muted}>{completed} من {chapterRows.length} دروس مكتملة</Text><View style={styles.track}><View style={[styles.fill, { width: `${chapterRows.length ? Math.round(completed * 100 / chapterRows.length) : 0}%` as `${number}%` }]} /></View></View>
     </>}
   </ScrollView></ScreenContainer>;

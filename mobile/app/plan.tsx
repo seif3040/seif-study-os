@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { ScreenContainer } from "@/components/screen-container";
 import { colors } from "@/constants/theme";
 import { trpc } from "@/lib/trpc";
@@ -8,7 +8,8 @@ import { trpc } from "@/lib/trpc";
 export default function PlanScreen() {
   const utils = trpc.useUtils();
   const plan = trpc.studyPlan.list.useQuery();
-  const [subjectId, setSubjectId] = useState<number | null>(null);
+  const params = useLocalSearchParams<{ subject?: string }>();
+  const [subjectId, setSubjectId] = useState<number | null>(params.subject ? Number(params.subject) : null);
   const [chapterId, setChapterId] = useState<number | null>(null);
   const [subjectTitle, setSubjectTitle] = useState("");
   const [chapterTitle, setChapterTitle] = useState("");

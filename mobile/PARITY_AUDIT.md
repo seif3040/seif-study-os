@@ -4,14 +4,14 @@ Compared the current GitHub `main` website routes in `client/src/App.tsx` (commi
 
 | Current website route | Android route | Status |
 | --- | --- | --- |
-| Welcome (`/`) | tabs/index | Greeting and daily/Friday recap, quick navigation; resume and weekly planning remain |
-| Today (`/today`) | today | Tasks, progress, countdown, next exam, due reviews; other current panels remain |
-| Search (`/search`) | search | Subject, lesson, task, exam and chat results; deep links remain |
-| Backlog (`/backlog`) | backlog | Partial: lesson list, subject filter, time budget, complete/mark; calendar free-time placement remains |
+| Welcome (`/`) | tabs/index | Greeting and daily/Friday recap, quick navigation; Today now includes resume and weekly effort planning |
+| Today (`/today`) | today | Tasks, progress, countdown, next exam, due reviews, resume card, and weekly plan; Quran, notices, prayers, assessment/year-review panels remain |
+| Search (`/search`) | search | Subject, lesson, task and exam results open their corresponding native routes; chat opens the assistant |
+| Backlog (`/backlog`) | backlog | Lesson list, subject filter, time budget and first available free slot scheduling around today’s weekly classes; does not distribute several lessons across the whole week |
 | Study plan (`/study-plan`) | plan | Partial: subject/chapter choice, create and edit, lesson progress/review/reopen, backlog marking |
-| Lesson journey (`/study-plan/lesson/:id`) | lesson/[id] | Lesson status, notes, homework, related exams and chapter progress; contextual video and mistake links remain |
+| Lesson journey (`/study-plan/lesson/:id`) | lesson/[id] | Lesson status, notes, homework, related exams and chapter progress; contextual video launch and mistake review links added |
 | Lesson sources (`/lesson-sources`) | lesson-sources | New native CRUD route, requires device QA |
-| Calendar, tasks, daily (`/calendar`) | calendar, tabs/tasks | Month grid, selected-day schedule, event creation and task editing; weekly classes and review entries remain |
+| Calendar, tasks, daily (`/calendar`) | calendar, tabs/tasks | Month grid, selected-day schedule, event creation, recurring weekly classes and scheduled review entries |
 | Study studio (`/study-video`) | video, tabs/focus | Partial: external video sessions, session notes/history and focus timer; no unified studio or local-file playback |
 | Study library, homework, mistakes, year review | study-library | Partial: books, book homework, essay mistakes, review schedule; online homework, detailed book progress and mistakes practice remain |
 | Assessments (`/assessments`) | assessments | Subject/unit list, status filters, complete/backlog actions; device QA remains |
@@ -27,4 +27,4 @@ Compared the current GitHub `main` website routes in `client/src/App.tsx` (commi
 
 The original mobile shell also has routes for habits/goals, achievements, assistant and study hub. Some of these are no longer independent website routes and need to be reconciled with the current navigation. This is not page-by-page parity yet.
 
-Implemented in this pass: Welcome recap, Today overview and tasks, cross-workspace search, task editing/deletion, explicit subject/chapter selection, habit/goal editing/deletion, exam attempt entry and deck selection, lesson sources and Coins screens, exam preparation, Quran audio access, focus duration settings, a fuller video-study session flow, and a month-grid calendar with selected-day schedules. The changed TSX files parse and `git diff --check` passes. Full typecheck/build cannot run locally because the Expo package store is missing dependencies; the branch adds a CI check. Before calling the native app complete, validate each current page interaction and layout, run CI, and test an Android build on a device.
+Implemented in this pass: Welcome recap, Today overview and tasks, cross-workspace search, task editing/deletion, explicit subject/chapter selection, habit/goal editing/deletion, exam attempt entry and deck selection, lesson sources and Coins screens, exam preparation, Quran audio access, focus duration settings, a fuller video-study session flow, a month-grid calendar with weekly classes/reviews, direct search deep links, contextual lesson video/mistakes navigation, backlog scheduling into today’s free slot, and Today resume/weekly-effort controls. The changed TSX files parse and `git diff --check` passes. Full typecheck/build cannot run locally because the Expo package store is missing dependencies; the branch adds a CI check. Before calling the native app complete, validate each current page interaction and layout, run CI, and test an Android build on a device.

@@ -22,13 +22,28 @@ export default function CalendarScreen() {
   }, [month]);
   const range = useMemo(() => ({ from: dates[0], to: new Date(dates[41].getFullYear(), dates[41].getMonth(), dates[41].getDate() + 1) }), [dates]);
   const calendar = trpc.calendar.list.useQuery(range);
+  const planner = trpc.planner.list.useQuery();
+  const reviews = trpc.studyPlan.reviews.useQuery();
   const create = trpc.calendar.create.useMutation({ onSuccess: async () => { setTitle(""); await utils.calendar.list.invalidate(); } });
   const rows = [
     ...(calendar.data?.tasks ?? []).map(item => ({ key: `task-${item.id}`, title: item.title, type: "مهمة", date: item.deadline })),
     ...(calendar.data?.exams ?? []).map(item => ({ key: `exam-${item.id}`, title: item.title, type: "امتحان", date: item.scheduledAt })),
     ...(calendar.data?.goals ?? []).map(item => ({ key: `goal-${item.id}`, title: item.title, type: "هدف", date: item.deadline })),
     ...(calendar.data?.events ?? []).map(item => ({ key: `event-${item.id}`, title: item.title, type: "تاريخ مهم", date: item.startsAt })),
-  ].sort((a, b) => new Date(a.date ?? 0).getTime() - new Date(b.date ?? 0).getTime());
+  ];
+  for (const date of dates) {
+    const day = keyFor(date);
+    for (const slot of planner.data?.slots ?? []) {
+      if ((slot.onlyDay ? slot.onlyDay === day : slot.weekday === date.getDay() && slot.dateOverrides?.[day] !== false) && (!slot.everyOtherWeekFrom || (Date.parse(`${day}T12:00:00Z`) - Date.parse(`${slot.everyOtherWeekFrom}T12:00:00Z`)) >= 0 && Math.floor((Date.parse(`${day}T12:00:00Z`) - Date.parse(`${slot.everyOtherWeekFrom}T12:00:00Z`)) / 604800000) % 2 === 0)) {
+        rows.push({ key: `class-${slot.id}-${day}`, title: slot.title, type: `Class ${slot.start}–${slot.end}`, date: `${day}T12:00:00` });
+      }
+    }
+  }
+  for (const item of reviews.data ?? []) {
+    const day = typeof item.day === "string" ? item.day.slice(0, 10) : "";
+    if (day) rows.push({ key: `review-${item.id}`, title: item.title, type: "Review", date: `${day}T12:00:00` });
+  }
+  rows.sort((a, b) => new Date(a.date ?? 0).getTime() - new Date(b.date ?? 0).getTime());
   const selectedRows = rows.filter(row => row.date && keyFor(new Date(row.date)) === selected);
   const dots = new Set(rows.filter(row => row.date).map(row => keyFor(new Date(row.date!))));
   function moveMonth(delta: number) {

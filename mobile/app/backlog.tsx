@@ -4,11 +4,16 @@ import { router } from "expo-router";
 import { ScreenContainer } from "@/components/screen-container";
 import { colors } from "@/constants/theme";
 import { trpc } from "@/lib/trpc";
+import { localUuid } from "@/lib/local-id";
 
 const budgets = [15, 25, 45, 60, 90, 120, 180];
+const cairoDay = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+const mins = (value: string) => { const [h, m] = value.split(":").map(Number); return h * 60 + m; };
+const clock = (value: number) => String(Math.floor(value / 60)).padStart(2, "0") + ":" + String(value % 60).padStart(2, "0");
 export default function BacklogScreen() {
   const utils = trpc.useUtils();
   const planner = trpc.planner.list.useQuery();
+  const today = cairoDay();
   const plan = trpc.studyPlan.list.useQuery();
   const [subjectId, setSubjectId] = useState<number | null>(null);
   const [budget, setBudget] = useState(45);
@@ -16,6 +21,7 @@ export default function BacklogScreen() {
   const failed = (cause: unknown) => setError(cause instanceof Error ? cause.message : "تعذر حفظ التغيير.");
   const refresh = () => Promise.all([utils.planner.list.invalidate(), utils.studyPlan.list.invalidate()]);
   const mark = trpc.planner.markBacklog.useMutation({ onSuccess: refresh, onError: failed });
+  const saveStudy = trpc.planner.saveStudy.useMutation({ onSuccess: refresh, onError: failed });
   const complete = trpc.studyPlan.complete.useMutation({ onSuccess: refresh, onError: failed });
   const waiting = (plan.data?.rows ?? []).filter(row => row.lesson && planner.data?.backlog?.includes(row.lesson.id) && row.progress?.status !== "completed");
   const subjects = [...new Map(waiting.map(row => [row.subject.id, row.subject.title])).entries()];
@@ -28,6 +34,16 @@ export default function BacklogScreen() {
     return [{ row, minutes }];
   });
 
+  const weekday = new Date(today + "T12:00:00").getDay();
+  const occupied = [
+    ...(planner.data?.slots ?? []).filter(slot => slot.onlyDay ? slot.onlyDay === today : slot.weekday === weekday && slot.dateOverrides?.[today] !== false && (!slot.everyOtherWeekFrom || (Date.parse(today) - Date.parse(slot.everyOtherWeekFrom)) >= 0 && Math.floor((Date.parse(today) - Date.parse(slot.everyOtherWeekFrom)) / 604800000) % 2 === 0)).map(slot => [mins(slot.start), mins(slot.end)] as [number, number]),
+    ...(planner.data?.studySessions ?? []).filter(item => item.day === today && !item.done).map(item => [mins(item.start), mins(item.end)] as [number, number]),
+  ];
+  const cursorStart = Math.max(7 * 60, new Date().getHours() * 60 + new Date().getMinutes());
+  let cursor = cursorStart; let nextFree: [number, number] | null = null;
+  for (const [from, to] of [...occupied, [23 * 60, 24 * 60] as [number, number]].sort((a, b) => a[0] - b[0])) { if (from - cursor >= 15) { nextFree = [cursor, from]; break; } cursor = Math.max(cursor, to); }
+  if (!nextFree && 23 * 60 - cursor >= 15) nextFree = [cursor, 23 * 60];
+  const scheduleNext = (row: typeof waiting[number]) => { if (!nextFree || !row.lesson) return; const end = Math.min(nextFree[1], nextFree[0] + row.lesson.estimatedMinutes); saveStudy.mutate({ id: localUuid(), day: today, start: clock(nextFree[0]), end: clock(end), title: row.lesson.title, kind: "backlog", lessonId: row.lesson.id }); };
   return <ScreenContainer><ScrollView contentContainerStyle={styles.content}>
     <Pressable onPress={() => router.back()}><Text style={styles.back}>رجوع</Text></Pressable>
     <Text style={styles.title}>الدروس المتراكمة</Text>
@@ -36,7 +52,7 @@ export default function BacklogScreen() {
     {planner.isLoading || plan.isLoading ? <ActivityIndicator color={colors.primary} /> : planner.isError || plan.isError ? <Action label="إعادة تحميل المتراكم" onPress={() => { planner.refetch(); plan.refetch(); }} /> : <>
       {!waiting.length ? <Text style={styles.empty}>علّم أي درس كمتراكم من دروس الخطة عشان يظهر هنا.</Text> : <>
         <Text style={styles.section}>المادة</Text>
-        <View style={styles.choices}><Action label="الكل" selected={subjectId === null} onPress={() => setSubjectId(null)} />{subjects.map(([id, title]) => <Action key={id} label={title} selected={subjectId === id} onPress={() => setSubjectId(id)} />)}</View>
+        <View style={styles.choices}><Action label="Schedule in next free slot" disabled={!nextFree || saveStudy.isPending} onPress={() => scheduleNext(row)} /><Action label="الكل" selected={subjectId === null} onPress={() => setSubjectId(null)} />{subjects.map(([id, title]) => <Action key={id} label={title} selected={subjectId === id} onPress={() => setSubjectId(id)} />)}</View>
         <Text style={styles.section}>معاك وقت قد إيه؟</Text>
         <View style={styles.choices}>{budgets.map(value => <Action key={value} label={`${value} د`} selected={budget === value} onPress={() => setBudget(value)} />)}</View>
         <Text style={styles.section}>اقتراح للمذاكرة</Text>

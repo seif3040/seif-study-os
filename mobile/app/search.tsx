@@ -12,10 +12,10 @@ export default function SearchScreen() {
   const results = trpc.workspaceSearch.useQuery({ query }, { enabled: query.length >= 2 });
   const data = results.data;
   const groups = data ? [
-    { title: "المواد", rows: data.subjects.map(row => ({ ...row, detail: "", route: "/plan" })) },
-    { title: "الدروس", rows: data.lessons.map(row => ({ ...row, detail: row.subject, route: "/plan" })) },
-    { title: "المهام", rows: data.tasks.map(row => ({ ...row, detail: row.date, route: "/(tabs)/tasks" })) },
-    { title: "الامتحانات", rows: data.exams.map(row => ({ ...row, detail: row.subject, route: "/exams-flashcards" })) },
+    { title: "المواد", rows: data.subjects.map(row => ({ ...row, detail: "", route: `/plan?subject=${row.id}` })) },
+    { title: "الدروس", rows: data.lessons.map(row => ({ ...row, detail: row.subject, route: `/lesson/${row.id}` })) },
+    { title: "المهام", rows: data.tasks.map(row => ({ ...row, detail: row.date, route: `/task/${row.id}` })) },
+    { title: "الامتحانات", rows: data.exams.map(row => ({ ...row, detail: row.subject, route: `/exam-prep/${row.id}` })) },
     { title: "محادثات المساعد", rows: data.chats.map(row => ({ ...row, detail: "", route: "/assistant" })) },
   ].filter(group => group.rows.length) : [];
   return <ScreenContainer><ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
