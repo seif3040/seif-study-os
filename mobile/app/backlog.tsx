@@ -17,7 +17,7 @@ export default function BacklogScreen() {
   const refresh = () => Promise.all([utils.planner.list.invalidate(), utils.studyPlan.list.invalidate()]);
   const mark = trpc.planner.markBacklog.useMutation({ onSuccess: refresh, onError: failed });
   const complete = trpc.studyPlan.complete.useMutation({ onSuccess: refresh, onError: failed });
-  const waiting = (plan.data?.rows ?? []).filter(row => row.lesson && planner.data?.backlog.includes(row.lesson.id) && row.progress?.status !== "completed");
+  const waiting = (plan.data?.rows ?? []).filter(row => row.lesson && planner.data?.backlog?.includes(row.lesson.id) && row.progress?.status !== "completed");
   const subjects = [...new Map(waiting.map(row => [row.subject.id, row.subject.title])).entries()];
   const selected = subjectId === null ? waiting : waiting.filter(row => row.subject.id === subjectId);
   let available = budget;
@@ -43,7 +43,7 @@ export default function BacklogScreen() {
         {suggestion.map(({ row, minutes }) => <View key={row.lesson!.id} style={styles.card}><Text style={styles.cardTitle}>{row.lesson!.title}</Text><Text style={styles.muted}>{row.subject.title} · {row.chapter?.title} · {minutes} دقيقة{minutes < row.lesson!.estimatedMinutes ? " (جزء من الدرس)" : ""}</Text><View style={styles.choices}><Action label="افتح الخطة" onPress={() => router.push("/plan")} /><Action label="خلصت" disabled={complete.isPending} onPress={() => complete.mutate({ lessonId: row.lesson!.id })} /><Action label="إزالة من المتراكم" disabled={mark.isPending} onPress={() => mark.mutate({ lessonIds: [row.lesson!.id], marked: false })} /></View></View>)}
       </>}
       <Text style={styles.section}>علّم درسًا مكتملًا كمتراكم</Text>
-      {(plan.data?.rows ?? []).filter(row => row.lesson && row.progress?.status === "completed" && !planner.data?.backlog.includes(row.lesson.id)).slice(0, 20).map(row => <View key={row.lesson!.id} style={styles.card}><Text style={styles.cardTitle}>{row.lesson!.title}</Text><Action label="أضف للمتراكم" disabled={mark.isPending} onPress={() => mark.mutate({ lessonIds: [row.lesson!.id], marked: true })} /></View>)}
+      {(plan.data?.rows ?? []).filter(row => row.lesson && row.progress?.status === "completed" && !planner.data?.backlog?.includes(row.lesson.id)).slice(0, 20).map(row => <View key={row.lesson!.id} style={styles.card}><Text style={styles.cardTitle}>{row.lesson!.title}</Text><Action label="أضف للمتراكم" disabled={mark.isPending} onPress={() => mark.mutate({ lessonIds: [row.lesson!.id], marked: true })} /></View>)}
     </>}
   </ScrollView></ScreenContainer>;
 }

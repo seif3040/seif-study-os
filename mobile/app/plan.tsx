@@ -13,12 +13,20 @@ export default function PlanScreen() {
   const [subjectTitle, setSubjectTitle] = useState("");
   const [chapterTitle, setChapterTitle] = useState("");
   const [lessonTitle, setLessonTitle] = useState("");
+  const [editing, setEditing] = useState<{ kind: "subject" | "chapter" | "lesson"; id: number; title: string; estimatedMinutes?: number; description?: string; notes?: string } | null>(null);
   const [error, setError] = useState("");
   const failed = (cause: unknown) => setError(cause instanceof Error ? cause.message : "تعذر حفظ التغيير.");
   const refresh = () => utils.studyPlan.list.invalidate();
   const createSubject = trpc.studyPlan.createSubject.useMutation({ onSuccess: async () => { setSubjectTitle(""); setError(""); await refresh(); }, onError: failed });
   const createChapter = trpc.studyPlan.createChapter.useMutation({ onSuccess: async () => { setChapterTitle(""); setError(""); await refresh(); }, onError: failed });
   const createLesson = trpc.studyPlan.createLesson.useMutation({ onSuccess: async () => { setLessonTitle(""); setError(""); await refresh(); }, onError: failed });
+  const saved = async () => { setEditing(null); setError(""); await refresh(); };
+  const updateSubject = trpc.studyPlan.updateSubject.useMutation({ onSuccess: saved, onError: failed });
+  const updateChapter = trpc.studyPlan.updateChapter.useMutation({ onSuccess: saved, onError: failed });
+  const updateLesson = trpc.studyPlan.updateLesson.useMutation({ onSuccess: saved, onError: failed });
+  const reopen = trpc.studyPlan.reopen.useMutation({ onSuccess: refresh, onError: failed });
+  const planner = trpc.planner.list.useQuery();
+  const markBacklog = trpc.planner.markBacklog.useMutation({ onSuccess: () => utils.planner.list.invalidate(), onError: failed });
   const progress = trpc.studyPlan.updateProgress.useMutation({ onSuccess: refresh, onError: failed });
   const complete = trpc.studyPlan.complete.useMutation({ onSuccess: refresh, onError: failed });
   const review = trpc.studyPlan.review.useMutation({ onSuccess: refresh, onError: failed });
@@ -29,20 +37,27 @@ export default function PlanScreen() {
   const lessons = rows.filter(row => row.chapter?.id === chapterId && row.lesson);
   const chosenSubject = subjects.find(item => item.id === subjectId);
   const chosenChapter = chapters.find(item => item.id === chapterId);
+  const saveEdit = () => {
+    if (!editing?.title.trim()) return;
+    if (editing.kind === "subject") updateSubject.mutate({ subjectId: editing.id, title: editing.title.trim() });
+    else if (editing.kind === "chapter") updateChapter.mutate({ chapterId: editing.id, title: editing.title.trim() });
+    else updateLesson.mutate({ lessonId: editing.id, title: editing.title.trim(), estimatedMinutes: editing.estimatedMinutes ?? 45, description: editing.description, notes: editing.notes });
+  };
 
   return <ScreenContainer><ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
     <Pressable onPress={() => router.back()}><Text style={styles.back}>رجوع</Text></Pressable>
     <Text style={styles.title}>الخطة الدراسية</Text>
     <Text style={styles.subtitle}>اختر المادة والفصل قبل إضافة الدرس. تقدّمك محفوظ على حسابك.</Text>
     {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
+    {editing ? <View style={styles.form}><TextInput value={editing.title} onChangeText={title => setEditing({ ...editing, title })} maxLength={200} style={styles.input} /><View style={styles.actions}><Action label="حفظ التعديل" disabled={!editing.title.trim() || updateSubject.isPending || updateChapter.isPending || updateLesson.isPending} onPress={saveEdit} /><Action label="إلغاء" onPress={() => setEditing(null)} /></View></View> : null}
     <Create label="اسم المادة" value={subjectTitle} onChange={setSubjectTitle} action="إضافة مادة" disabled={!subjectTitle.trim() || createSubject.isPending} onPress={() => createSubject.mutate({ title: subjectTitle.trim() })} />
     {plan.isLoading ? <ActivityIndicator color={colors.primary} /> : plan.isError ? <Pressable onPress={() => plan.refetch()}><Text style={styles.error}>تعذر تحميل الخطة. اضغط لإعادة المحاولة.</Text></Pressable> : <>
       <Text style={styles.section}>المواد</Text>
-      {!subjects.length ? <Text style={styles.empty}>أضف مادة لتبدأ خطتك.</Text> : subjects.map(item => <Choice key={item.id} title={item.title} active={subjectId === item.id} onPress={() => { setSubjectId(item.id); setChapterId(null); }} />)}
+      {!subjects.length ? <Text style={styles.empty}>أضف مادة لتبدأ خطتك.</Text> : subjects.map(item => <View key={item.id} style={styles.card}><Choice title={item.title} active={subjectId === item.id} onPress={() => { setSubjectId(item.id); setChapterId(null); }} /><Action label="تعديل المادة" onPress={() => setEditing({ kind: "subject", id: item.id, title: item.title })} /></View>)}
       {chosenSubject ? <>
         <Text style={styles.section}>فصول {chosenSubject.title}</Text>
         <Create label="اسم الفصل" value={chapterTitle} onChange={setChapterTitle} action="إضافة فصل" disabled={!chapterTitle.trim() || createChapter.isPending} onPress={() => createChapter.mutate({ subjectId: chosenSubject.id, title: chapterTitle.trim() })} />
-        {!chapters.length ? <Text style={styles.empty}>لا توجد فصول لهذه المادة بعد.</Text> : chapters.map(item => <Choice key={item.id} title={item.title} active={chapterId === item.id} onPress={() => setChapterId(item.id)} />)}
+        {!chapters.length ? <Text style={styles.empty}>لا توجد فصول لهذه المادة بعد.</Text> : chapters.map(item => <View key={item.id} style={styles.card}><Choice title={item.title} active={chapterId === item.id} onPress={() => setChapterId(item.id)} /><Action label="تعديل الفصل" onPress={() => setEditing({ kind: "chapter", id: item.id, title: item.title })} /></View>)}
       </> : null}
       {chosenChapter ? <>
         <Text style={styles.section}>دروس {chosenChapter.title}</Text>
@@ -51,10 +66,12 @@ export default function PlanScreen() {
           <Text style={styles.cardTitle}>{row.lesson!.title}</Text>
           <Text style={styles.muted}>{row.lesson!.estimatedMinutes} دقيقة · التقدم {row.progress?.progress ?? 0}%</Text>
           <View style={styles.actions}>
-            {row.progress?.status === "completed" ? <Action label="راجعت الدرس" disabled={review.isPending} onPress={() => review.mutate({ lessonId: row.lesson!.id })} /> : <>
+            {row.progress?.status === "completed" ? <><Action label="راجعت الدرس" disabled={review.isPending} onPress={() => review.mutate({ lessonId: row.lesson!.id })} /><Action label="إعادة فتح الدرس" disabled={reopen.isPending} onPress={() => reopen.mutate({ lessonId: row.lesson!.id })} /></> : <>
               <Action label="+10%" disabled={progress.isPending} onPress={() => progress.mutate({ lessonId: row.lesson!.id, progress: Math.min(99, (row.progress?.progress ?? 0) + 10) })} />
               <Action label="اكتمل" disabled={complete.isPending} onPress={() => complete.mutate({ lessonId: row.lesson!.id })} />
             </>}
+            <Action label="تعديل" onPress={() => setEditing({ kind: "lesson", id: row.lesson!.id, title: row.lesson!.title, estimatedMinutes: row.lesson!.estimatedMinutes, description: row.lesson!.description ?? undefined, notes: row.lesson!.notes ?? undefined })} />
+            <Action label={planner.data?.backlog?.includes(row.lesson!.id) ? "إزالة من المتراكم" : "علّم كمتراكم"} disabled={markBacklog.isPending} onPress={() => markBacklog.mutate({ lessonIds: [row.lesson!.id], marked: !planner.data?.backlog?.includes(row.lesson!.id) })} />
             <Action label="حذف" onPress={() => Alert.alert("حذف الدرس؟", `سيتم حذف «${row.lesson!.title}» نهائيًا.`, [{ text: "إلغاء", style: "cancel" }, { text: "حذف", style: "destructive", onPress: () => deleteLesson.mutate({ lessonId: row.lesson!.id }) }])} />
           </View>
         </View>)}

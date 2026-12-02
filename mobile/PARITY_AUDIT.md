@@ -8,7 +8,7 @@ Compared the current GitHub `main` website routes in `client/src/App.tsx` (commi
 | Today (`/today`) | today | Tasks, progress, countdown, next exam, due reviews; other current panels remain |
 | Search (`/search`) | search | Subject, lesson, task, exam and chat results; deep links remain |
 | Backlog (`/backlog`) | backlog | Partial: lesson list, subject filter, time budget, complete/mark; calendar free-time placement remains |
-| Study plan (`/study-plan`) | plan | Partial: subject/chapter choice, create, lesson progress/review |
+| Study plan (`/study-plan`) | plan | Partial: subject/chapter choice, create and edit, lesson progress/review/reopen, backlog marking |
 | Lesson journey (`/study-plan/lesson/:id`) | none | Missing |
 | Lesson sources (`/lesson-sources`) | lesson-sources | New native CRUD route, requires device QA |
 | Calendar, tasks, daily (`/calendar`) | calendar, tabs/tasks | Partial list and task CRUD; no full planner |
