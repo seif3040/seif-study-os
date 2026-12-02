@@ -439,16 +439,29 @@ export function BookBacklog() {
   const rows = plan.data?.rows ?? [];
   const books = (data?.resources?.books ?? []).map(book => ({ ...book, due: bookBacklogLessons(book, rows) })).filter(book => book.due.length);
   if (!books.length) return null;
-  return <section className="surface space-y-2 p-4">
-    <h2 className="font-bold">حل الكتب المتراكم</h2>
-    {books.map(book => <article key={book.id} className="rounded border p-3">
-      <h3 className="font-semibold">{book.title}</h3>
-      {book.due.map(id => <div key={id} className="flex flex-wrap items-center justify-between gap-2 py-1">
-        <span>{plan.data?.rows.find(row => row.lesson?.id === id)?.lesson?.title ?? "درس غير متاح"}</span>
-        <Button size="sm" variant="outline" disabled={change.isPending} onClick={() => change.mutate({
-          type: "solveBookLesson", id: book.id, lessonId: id,
-        })}>خلصت حلّه</Button>
-      </div>)}
-    </article>)}
+  return <section className="surface space-y-4 p-4 sm:p-5">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <h2 className="flex items-center gap-2 font-bold"><BookOpen className="size-5 text-primary" /> حل الكتب المتراكم</h2>
+      <span className="text-sm text-muted-foreground">{books.length} كتاب · {books.reduce((total, book) => total + book.due.length, 0)} درس مطلوب</span>
+    </div>
+    <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
+      {books.map(book => <details key={book.id} className="group min-w-0 overflow-hidden rounded-xl border bg-background/40 open:shadow-sm">
+        <summary className="flex cursor-pointer list-none items-center gap-3 p-4 marker:hidden [&::-webkit-details-marker]:hidden">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><BookOpen className="size-5" /></span>
+          <span className="min-w-0 flex-1"><strong className="block truncate">{book.title}</strong><span className="text-xs text-muted-foreground">{rows.find(row => row.subject.id === book.subjectId)?.subject.title ?? "كتاب"}</span></span>
+          <span className="shrink-0 rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold">{book.due.length} متراكم</span>
+          <span className="text-muted-foreground transition-transform group-open:rotate-90" aria-hidden>◀</span>
+        </summary>
+        <div className="max-h-80 space-y-2 overflow-y-auto border-t p-3">
+          {book.due.map((id, index) => <div key={id} className="flex items-center gap-2 rounded-lg border bg-card/60 p-2.5 text-sm">
+            <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{index + 1}</span>
+            <span className="min-w-0 flex-1 break-words">{rows.find(row => row.lesson?.id === id)?.lesson?.title ?? "درس غير متاح"}</span>
+            <Button size="sm" variant="outline" className="shrink-0" disabled={change.isPending} onClick={() => change.mutate({
+              type: "solveBookLesson", id: book.id, lessonId: id,
+            })}>خلصت حلّه</Button>
+          </div>)}
+        </div>
+      </details>)}
+    </div>
   </section>;
 }
