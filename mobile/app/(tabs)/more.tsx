@@ -12,6 +12,7 @@ const items = [
   { title: "الامتحانات والفلاش كاردز", detail: "اختبارات ومراجعة الكروت", route: "/exams-flashcards" },
   { title: "مصادر الدروس", detail: "المدرسون والمنصات وخطة كل مادة", route: "/lesson-sources" },
   { title: "سجل Coins", detail: "الرصيد والمعاملات", route: "/coins" },
+  { title: "المتراكم", detail: "دروس متأخرة وخطة وقت المذاكرة", route: "/backlog" },
   { title: "Notebook AI", detail: "ملفات وملاحظات وأسئلة من المصدر", route: "/notebooks" },
   { title: "التحليلات", detail: "أرقام مذاكرتك ومتوسطاتك", route: "/insights" },
   { title: "المكافآت", detail: "اشتري من رصيد Coins", route: "/rewards" },
