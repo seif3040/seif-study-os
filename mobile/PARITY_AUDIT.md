@@ -14,7 +14,7 @@ Compared the current GitHub `main` website routes in `client/src/App.tsx` (commi
 | Calendar, tasks, daily (`/calendar`) | calendar, tabs/tasks | Partial list and task CRUD; no full planner |
 | Study studio (`/study-video`) | video, tabs/focus | Partial video and timer; not the current studio |
 | Study library, homework, mistakes, year review | study-library | Partial: books, book homework, essay mistakes, review schedule; online homework, detailed book progress and mistakes practice remain |
-| Assessments (`/assessments`) | none | Missing |
+| Assessments (`/assessments`) | assessments | Subject/unit list, status filters, complete/backlog actions; device QA remains |
 | Exams (`/exams`) | exams-flashcards | Partial: create, attempt score, archive and flashcards |
 | Exam prep (`/exams/prep/:id`) | none | Missing |
 | Notebooks (`/notebooks`) | notebooks | Partial native features; needs current web comparison |

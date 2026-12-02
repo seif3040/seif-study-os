@@ -8,6 +8,7 @@ import { localUuid } from "@/lib/local-id";
 import { buildYearReviews, yearReviewDate } from "@shared/studyResources";
 
 type Section = "books" | "homework" | "mistakes" | "year";
+type ReviewRow = { subject: { id: number; title: string }; chapter: { title: string } | null; lesson: { id: number; title: string } | null; progress: { status: string; completedAt: Date | null } | null };
 const sections: { id: Section; label: string }[] = [{ id: "books", label: "الكتب" }, { id: "homework", label: "الواجبات" }, { id: "mistakes", label: "كشكول الأخطاء" }, { id: "year", label: "مراجعة آخر السنة" }];
 
 export default function StudyLibraryScreen() {
@@ -79,7 +80,7 @@ export default function StudyLibraryScreen() {
     </>}
   </ScrollView></ScreenContainer>;
 }
-function YearReviews({ rows, completed, pending, onFinish }: { rows: NonNullable<ReturnType<typeof trpc.studyPlan.list.useQuery>["data"]>["rows"]; completed: string[]; pending: boolean; onFinish: (subjectId: number, day: string) => void }) {
+function YearReviews({ rows, completed, pending, onFinish }: { rows: ReviewRow[]; completed: string[]; pending: boolean; onFinish: (subjectId: number, day: string) => void }) {
   const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
   const groups = [...new Map(rows.map(row => [row.subject.id, rows.filter(item => item.subject.id === row.subject.id && item.lesson)])).values()];
   const previews = groups.flatMap(group => {

@@ -14,6 +14,7 @@ const items = [
   { title: "سجل Coins", detail: "الرصيد والمعاملات", route: "/coins" },
   { title: "المتراكم", detail: "دروس متأخرة وخطة وقت المذاكرة", route: "/backlog" },
   { title: "مكتبة المذاكرة", detail: "الكتب والواجبات والأخطاء والمراجعة", route: "/study-library" },
+  { title: "التقييمات", detail: "تقييمات الترم الأول حسب المادة والوحدة", route: "/assessments" },
   { title: "Notebook AI", detail: "ملفات وملاحظات وأسئلة من المصدر", route: "/notebooks" },
   { title: "التحليلات", detail: "أرقام مذاكرتك ومتوسطاتك", route: "/insights" },
   { title: "المكافآت", detail: "اشتري من رصيد Coins", route: "/rewards" },
