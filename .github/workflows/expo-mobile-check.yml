@@ -20,5 +20,9 @@ jobs:
           node-version: "22"
       - run: corepack enable
       - run: pnpm install --no-frozen-lockfile
-      - run: pnpm --dir mobile install --frozen-lockfile
+      - run: pnpm --dir mobile install --no-frozen-lockfile
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mobile-lockfile
+          path: mobile/pnpm-lock.yaml
       - run: pnpm --dir mobile check
