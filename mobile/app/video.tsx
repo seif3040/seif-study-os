@@ -32,7 +32,6 @@ export default function VideoScreen() {
   const currentQuery = trpc.video.current.useQuery({ subject });
   const history = trpc.video.history.useQuery();
   const breakQuery = trpc.planner.studyBreak.useQuery();
-  const [breakMinutes, setBreakMinutes] = useState("");
   const session = currentQuery.data;
   const refresh = async () => Promise.all([utils.video.open.invalidate(), utils.video.current.invalidate(), utils.video.history.invalidate()]);
   const failed = (cause: unknown) => setError(cause instanceof Error ? cause.message : "تعذر تنفيذ الطلب.");
@@ -44,11 +43,12 @@ export default function VideoScreen() {
   const createNote = trpc.video.createNote.useMutation({ onSuccess: async () => { setNoteTitle(""); setNoteContent(""); setError(""); await refresh(); }, onError: failed });
   const updateNote = trpc.video.updateNote.useMutation({ onSuccess: refresh, onError: failed });
   const deleteNote = trpc.video.deleteNote.useMutation({ onSuccess: refresh, onError: failed });
-  const saveBreak = trpc.planner.setStudyBreak.useMutation({ onSuccess: () => { setBreakMinutes(""); void breakQuery.refetch(); }, onError: failed });
+  const saveBreak = trpc.planner.setStudyBreak.useMutation({ onSuccess: () => { void breakQuery.refetch(); }, onError: failed });
   useEffect(() => { if (!running) return; const id = setInterval(() => setElapsed(value => value + 1), 1000); return () => clearInterval(id); }, [running]);
-  useEffect(() => { if (session) { setElapsed(session.activeSeconds); setProgress(session.manualProgress); setRunning(session.phase === "focus"); } else { setElapsed(0); setRunning(false); } }, [session?.id, session?.activeSeconds, session?.phase]);
+  useEffect(() => { if (session) { setElapsed(session.activeSeconds); setProgress(session.manualProgress); setRunning(session.phase === "watching"); } else { setElapsed(0); setRunning(false); } }, [session?.id, session?.activeSeconds, session?.phase]);
   const past = history.data ?? [];
-  const currentNotes = session?.notes ?? [];
+  const currentNotes = past.find(item => item.id === session?.id)?.notes ?? [];
+  const breakDuration = breakQuery.data ? Math.max(1, Math.round((breakQuery.data.targetAt - breakQuery.data.startedAt) / 60000)) : 15;
   const localError = useMemo(() => url.trim() && !/^https?:\/\/\S+$/i.test(url.trim()) ? "استخدم رابطًا يبدأ بـ http:// أو https://." : "", [url]);
 
   async function startSession() {
@@ -97,7 +97,7 @@ export default function VideoScreen() {
           <Text style={styles.label}>حالة الدرس</Text><View style={styles.choices}>{(["started", "middle", "finished", "reviewed"] as const).map(value => <Action key={value} label={value === "started" ? "لسه بادئ" : value === "middle" ? "في النص" : value === "finished" ? "خلصت الشرح" : "راجعت الواجب"} selected={session.manualProgress === value} onPress={() => { setProgress(value); updateProgress.mutate({ sessionId: session.id, progress: value }); }} />)}</View>
           <Action label="إنهاء الجلسة" disabled={end.isPending} onPress={() => Alert.alert("إنهاء الجلسة؟", "سيتم حفظ الوقت المسجل وإغلاق الجلسة.", [{ text: "رجوع", style: "cancel" }, { text: "إنهاء", onPress: finish }])} />
         </View>
-        <View style={styles.card}><Text style={styles.section}>استراحة المذاكرة</Text><Text style={styles.muted}>الاستراحة الحالية: {breakQuery.data?.minutes ?? 15} دقيقة</Text><View style={styles.choices}>{[5, 10, 15, 20].map(value => <Action key={value} label={`${value} دقيقة`} selected={(breakQuery.data?.minutes ?? 15) === value} onPress={() => saveBreak.mutate({ minutes: value })} />)}</View><Action label="افتح مؤقت التركيز" onPress={() => router.push("/(tabs)/focus")} /></View>
+        <View style={styles.card}><Text style={styles.section}>استراحة المذاكرة</Text><Text style={styles.muted}>الاستراحة الحالية: {breakDuration} دقيقة</Text><View style={styles.choices}>{[5, 10, 15, 20].map(value => <Action key={value} label={`${value} دقيقة`} selected={(breakQuery.data?.minutes ?? 15) === value} onPress={() => saveBreak.mutate({ minutes: value })} />)}</View><Action label="افتح مؤقت التركيز" onPress={() => router.push("/(tabs)/focus")} /></View>
         <View style={styles.card}><Text style={styles.section}>ملاحظات الجلسة</Text><TextInput value={noteTitle} onChangeText={setNoteTitle} maxLength={220} placeholder="عنوان الملاحظة" placeholderTextColor={colors.muted} style={styles.input} /><TextInput value={noteContent} onChangeText={setNoteContent} maxLength={30000} multiline placeholder="اكتب ملاحظتك" placeholderTextColor={colors.muted} style={[styles.input, styles.multiline]} /><Action label="حفظ الملاحظة" disabled={!noteTitle.trim() || !noteContent.trim() || createNote.isPending} onPress={() => createNote.mutate({ sessionId: session.id, title: noteTitle.trim(), content: noteContent.trim() })} />
           {!currentNotes.length ? <Text style={styles.empty}>لا توجد ملاحظات محفوظة لهذه الجلسة.</Text> : currentNotes.map(note => <View key={note.id} style={styles.note}>{editingNoteId === note.id ? <><TextInput value={editingTitle} onChangeText={setEditingTitle} maxLength={220} placeholder="عنوان الملاحظة" placeholderTextColor={colors.muted} style={styles.input} /><TextInput value={editingContent} onChangeText={setEditingContent} maxLength={30000} multiline placeholder="محتوى الملاحظة" placeholderTextColor={colors.muted} style={[styles.input, styles.multiline]} /><View style={styles.choices}><Action label="حفظ" disabled={!editingTitle.trim() || !editingContent.trim() || updateNote.isPending} onPress={() => updateNote.mutate({ noteId: note.id, title: editingTitle.trim(), content: editingContent.trim() }, { onSuccess: () => setEditingNoteId(null) })} /><Action label="إلغاء" onPress={() => setEditingNoteId(null)} /></View></> : <><Text style={styles.cardTitle}>{note.title}</Text><Text style={styles.body}>{note.content}</Text><View style={styles.choices}><Action label="تعديل" onPress={() => { setEditingNoteId(note.id); setEditingTitle(note.title); setEditingContent(note.content); }} /><Action label="حذف" onPress={() => Alert.alert("حذف الملاحظة؟", note.title, [{ text: "إلغاء", style: "cancel" }, { text: "حذف", style: "destructive", onPress: () => deleteNote.mutate({ noteId: note.id }) }])} /></View></>}</View>)}
         </View>
