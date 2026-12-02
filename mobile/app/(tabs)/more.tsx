@@ -5,6 +5,8 @@ import { colors } from "@/constants/theme";
 import { useMobileAuth } from "@/hooks/use-mobile-auth";
 
 const items = [
+  { title: "النهارده", detail: "المهام والمراجعات والامتحان القادم", route: "/today" },
+  { title: "بحث", detail: "ابحث في المواد والدروس والمهام", route: "/search" },
   { title: "خطة المذاكرة", detail: "المواد والفصول وتقدم الدروس", route: "/plan" },
   { title: "العادات والأهداف", detail: "إكمال العادة ورفع تقدم الهدف", route: "/habits-goals" },
   { title: "الامتحانات والفلاش كاردز", detail: "اختبارات ومراجعة الكروت", route: "/exams-flashcards" },

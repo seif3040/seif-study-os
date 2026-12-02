@@ -1,39 +1,67 @@
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useEffect, useMemo, useState } from "react";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { ScreenContainer } from "@/components/screen-container";
 import { colors } from "@/constants/theme";
 import { trpc } from "@/lib/trpc";
 
-export default function HomeScreen() {
-  const summary = trpc.dashboard.summary.useQuery();
-  if (summary.isLoading) return <ScreenContainer style={styles.center}><ActivityIndicator color={colors.primary} /></ScreenContainer>;
-  const data = summary.data;
-  const metrics = data?.metrics;
-  return <ScreenContainer>
-    <ScrollView contentContainerStyle={styles.content}>
-      <Text style={styles.eyebrow}>اليوم الدراسي</Text>
-      <Text style={styles.title}>صباح الخير يا Seif</Text>
-      <Text style={styles.subtitle}>كل خطوة صغيرة بتقربك من هدفك.</Text>
-      <View style={styles.coinCard}><Text style={styles.coinLabel}>الرصيد الحالي</Text><Text style={styles.coins}>{data?.coins.balance ?? 0} Coins</Text><Text style={styles.coinHint}>كمّل جلسة وخد مكافأتك</Text></View>
+const cairoDay = (date: Date) => {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(date).map(part => [part.type, part.value]));
+  return `${parts.year}-${parts.month}-${parts.day}`;
+};
+const shift = (day: string, amount: number) => new Date(Date.parse(day + "T12:00:00Z") + amount * 86_400_000).toISOString().slice(0, 10);
+const dateLabel = (day: string) => new Intl.DateTimeFormat("ar-EG", { weekday: "long", day: "numeric", month: "short", timeZone: "Africa/Cairo" }).format(new Date(day + "T12:00:00Z"));
+
+export default function WelcomeScreen() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => { const timer = setInterval(() => setNow(new Date()), 60_000); return () => clearInterval(timer); }, []);
+  const today = cairoDay(now);
+  const friday = new Date(today + "T12:00:00Z").getUTCDay() === 5;
+  const start = friday ? shift(today, -7) : today;
+  const days = useMemo(() => Array.from({ length: friday ? 7 : 1 }, (_, index) => shift(start, index)), [friday, start]);
+  const recap = trpc.dashboard.welcome.useQuery({ day: today });
+  const morning = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Cairo", hour: "numeric", hourCycle: "h23" }).format(now)) < 12;
+  const totals = days.reduce((sum, day) => {
+    const entry = recap.data?.[day];
+    return { minutes: sum.minutes + (entry?.minutes ?? 0), lessons: sum.lessons + (entry?.lessons ?? 0), tasks: sum.tasks + (entry?.tasks ?? 0), sessions: sum.sessions + (entry?.sessions ?? 0) };
+  }, { minutes: 0, lessons: 0, tasks: 0, sessions: 0 });
+
+  return <ScreenContainer><ScrollView contentContainerStyle={styles.content}>
+    <View style={styles.hero}>
+      <Text style={styles.heroDate}>{new Intl.DateTimeFormat("ar-EG", { timeZone: "Africa/Cairo", dateStyle: "full" }).format(now)}</Text>
+      <Text style={styles.heroTitle}>{morning ? "صباح الخير يا سيف" : "مساء الخير يا سيف"}</Text>
+      {friday ? <Text style={styles.heroHint}>النهارده إجازة. استمتع بيومك يا سيف!</Text> : null}
+      <Action label="افتح النهارده" onPress={() => router.push("/today")} primary />
+    </View>
+    <Text style={styles.section}>{friday ? "ملخص إنجازات الأسبوع اللي فات" : "إنجازاتك النهارده"}</Text>
+    {recap.isLoading ? <ActivityIndicator color={colors.primary} /> : recap.isError ? <Action label="إعادة تحميل الإنجازات" onPress={() => recap.refetch()} /> : <>
       <View style={styles.grid}>
-        <Metric label="وقت المذاكرة" value={`${metrics?.studyMinutes ?? 0} د`} />
-        <Metric label="الدروس المكتملة" value={`${metrics?.lessonsCompleted ?? 0}`} />
-        <Metric label="المهام المكتملة" value={`${metrics?.tasksCompleted ?? 0}`} />
-        <Metric label="Pomodoros" value={`${metrics?.pomodoros ?? 0}`} />
+        <Metric label="وقت المذاكرة" value={`${Math.floor(totals.minutes / 60)} س ${totals.minutes % 60} د`} />
+        <Metric label="دروس مكتملة" value={String(totals.lessons)} />
+        <Metric label="مهام مكتملة" value={String(totals.tasks)} />
+        <Metric label="جلسات بومودورو" value={String(totals.sessions)} />
       </View>
-      <Text style={styles.sectionTitle}>ابدأ بسرعة</Text>
-      <View style={styles.actions}>
-        <Action title="جلسة تركيز 45 دقيقة" detail="وبعدها استراحة 15 دقيقة" onPress={() => router.push("/(tabs)/focus")} />
-        <Action title="فيديو مذاكرة" detail="سجّل وقتك وملاحظاتك" onPress={() => router.push("/video")} />
-        <Action title="كلم سيفي" detail="مساعدك بالمصري" onPress={() => router.push("/assistant")} />
-      </View>
-    </ScrollView>
-  </ScreenContainer>;
+      {friday ? days.map(day => <View key={day} style={styles.day}><Text style={styles.dayTitle}>{dateLabel(day)}</Text><Text style={styles.dayValue}>{recap.data?.[day]?.minutes ?? 0} دقيقة · {recap.data?.[day]?.lessons ?? 0} درس · {recap.data?.[day]?.tasks ?? 0} مهمة</Text></View>) : null}
+    </>}
+    <Action label="كل التحليلات" onPress={() => router.push("/insights")} />
+    <Text style={styles.section}>{friday ? "خطط للأسبوع الجاي" : "ابدأ المذاكرة"}</Text>
+    <View style={styles.links}>
+      <Action label="خطة اليوم" onPress={() => router.push("/today")} />
+      <Action label="خطة الدراسة" onPress={() => router.push("/plan")} />
+      <Action label="مصادر الدروس" onPress={() => router.push("/lesson-sources")} />
+      <Action label="جلسة تركيز" onPress={() => router.push("/(tabs)/focus")} />
+      <Action label="المهام" onPress={() => router.push("/(tabs)/tasks")} />
+    </View>
+  </ScrollView></ScreenContainer>;
 }
-
-function Metric({ label, value }: { label: string; value: string }) { return <View style={styles.metric}><Text style={styles.metricValue}>{value}</Text><Text style={styles.metricLabel}>{label}</Text></View>; }
-function Action({ title, detail, onPress }: { title: string; detail: string; onPress: () => void }) { return <View style={styles.action}><Text onPress={onPress} style={styles.actionTitle}>{title}</Text><Text style={styles.actionDetail}>{detail}</Text></View>; }
-
+function Metric({ label, value }: { label: string; value: string }) {
+  return <View style={styles.metric}><Text style={styles.metricLabel}>{label}</Text><Text style={styles.metricValue}>{value}</Text></View>;
+}
+function Action({ label, onPress, primary }: { label: string; onPress: () => void; primary?: boolean }) {
+  return <Pressable accessibilityRole="button" onPress={onPress} style={[styles.action, primary && styles.primary]}><Text style={[styles.actionText, primary && styles.primaryText]}>{label}</Text></Pressable>;
+}
 const styles = StyleSheet.create({
-  center: { alignItems: "center", justifyContent: "center" }, content: { padding: 20, paddingBottom: 34 }, eyebrow: { color: colors.primary, fontWeight: "800", textAlign: "right" }, title: { color: colors.foreground, fontSize: 29, fontWeight: "900", textAlign: "right", marginTop: 5 }, subtitle: { color: colors.muted, textAlign: "right", marginTop: 5, marginBottom: 20 }, coinCard: { backgroundColor: colors.primary, borderRadius: 22, padding: 20, marginBottom: 14 }, coinLabel: { color: "#d5fff6", textAlign: "right" }, coins: { color: "#fff", fontSize: 30, fontWeight: "900", textAlign: "right", marginTop: 5 }, coinHint: { color: "#d5fff6", textAlign: "right", marginTop: 5 }, grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 }, metric: { width: "48%", flexGrow: 1, minWidth: 145, backgroundColor: colors.surface, borderRadius: 18, borderWidth: 1, borderColor: colors.border, padding: 16 }, metricValue: { color: colors.primary, fontSize: 23, fontWeight: "900", textAlign: "right" }, metricLabel: { color: colors.muted, textAlign: "right", marginTop: 5 }, sectionTitle: { color: colors.foreground, fontSize: 19, fontWeight: "900", textAlign: "right", marginTop: 25, marginBottom: 10 }, actions: { gap: 10 }, action: { backgroundColor: colors.surface, borderRadius: 18, borderWidth: 1, borderColor: colors.border, padding: 17 }, actionTitle: { color: colors.foreground, fontWeight: "800", fontSize: 16, textAlign: "right" }, actionDetail: { color: colors.muted, textAlign: "right", marginTop: 5 },
+  content: { padding: 20, paddingBottom: 50, gap: 12 }, hero: { backgroundColor: colors.primary, borderRadius: 24, padding: 24, gap: 12 }, heroDate: { color: "#d5fff6", textAlign: "right" }, heroTitle: { color: "#fff", fontSize: 27, fontWeight: "900", textAlign: "right" }, heroHint: { color: "#fff", textAlign: "right" },
+  section: { color: colors.foreground, fontSize: 19, fontWeight: "900", textAlign: "right", marginTop: 12 }, grid: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 8 }, metric: { width: "48%", flexGrow: 1, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, borderRadius: 14, padding: 14 }, metricLabel: { color: colors.muted, textAlign: "right" }, metricValue: { color: colors.primary, textAlign: "right", fontWeight: "900", fontSize: 19, marginTop: 5 },
+  day: { borderBottomWidth: 1, borderBottomColor: colors.border, paddingVertical: 9 }, dayTitle: { color: colors.foreground, textAlign: "right", fontWeight: "800" }, dayValue: { color: colors.muted, textAlign: "right", marginTop: 4 }, links: { gap: 8 }, action: { backgroundColor: colors.primarySoft, borderRadius: 12, padding: 14, alignItems: "center" }, actionText: { color: colors.primary, fontWeight: "800" }, primary: { backgroundColor: "#fff" }, primaryText: { color: colors.primary },
 });

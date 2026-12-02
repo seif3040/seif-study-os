@@ -4,9 +4,9 @@ Compared the current GitHub `main` website routes in `client/src/App.tsx` (commi
 
 | Current website route | Android route | Status |
 | --- | --- | --- |
-| Welcome (`/`) | tabs/index | Different dashboard; not ported |
-| Today (`/today`) | tabs/index | Partial metrics only |
-| Search (`/search`) | none | Missing |
+| Welcome (`/`) | tabs/index | Greeting and daily/Friday recap, quick navigation; resume and weekly planning remain |
+| Today (`/today`) | today | Tasks, progress, countdown, next exam, due reviews; other current panels remain |
+| Search (`/search`) | search | Subject, lesson, task, exam and chat results; deep links remain |
 | Backlog (`/backlog`) | none | Missing |
 | Study plan (`/study-plan`) | plan | Partial: subject/chapter choice, create, lesson progress/review |
 | Lesson journey (`/study-plan/lesson/:id`) | none | Missing |
@@ -26,4 +26,4 @@ Compared the current GitHub `main` website routes in `client/src/App.tsx` (commi
 
 The original mobile shell also has routes for habits/goals, achievements, assistant and study hub. Some of these are no longer independent website routes and need to be reconciled with the current navigation. This is not page-by-page parity yet.
 
-Implemented locally in this pass: task editing/deletion, explicit subject/chapter selection, habit/goal editing/deletion, exam attempt entry and deck selection, lesson sources and Coins screens. The changed TSX files parse and `git diff --check` passes. Full typecheck/build cannot run because the local Expo package store is missing dependencies. Before calling the Android app complete, sync the full current source, validate each current page interaction and layout, run CI, and test an Android build on a device.
+Implemented locally in this pass: Welcome recap, Today overview and tasks, cross-workspace search, task editing/deletion, explicit subject/chapter selection, habit/goal editing/deletion, exam attempt entry and deck selection, lesson sources and Coins screens. The changed TSX files parse and `git diff --check` passes. Full typecheck/build cannot run locally because the Expo package store is missing dependencies; the branch adds a CI check. Before calling the native app complete, validate each current page interaction and layout, run CI, and test an Android build on a device.
