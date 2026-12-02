@@ -1,4 +1,3 @@
-import FullOfflineStatus from "@/components/FullOfflineStatus";
 import DownloadApp from "@/components/DownloadApp";
 import { PlatformWorkspaceProvider } from "@/components/PlatformWorkspace";
 import ExtensionStudySync from "@/components/ExtensionStudySync";
@@ -7,7 +6,6 @@ import { TodayLayoutControl, TodayLayoutProvider } from "@/components/TodayLayou
 import StudyAlerts from "@/components/StudyAlerts";
 import StudyPrompts from "@/components/StudyPrompts";
 import { StudyReminders } from "@/components/StudyReminders";
-import OfflineTools from "@/components/OfflineTools";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -27,7 +25,7 @@ import { useState } from "react";
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { loading, user } = useAuth();
   if (loading || !user) return <SignInGate />;
-  return <TodayLayoutProvider key={user.id} ownerId={user.id}><PlatformWorkspaceProvider><StudyNavigation><FullOfflineStatus />{children}<StudyPrompts key={user.id} /><ExtensionStudySync /><StudyAlerts ownerId={user.id} /></StudyNavigation></PlatformWorkspaceProvider></TodayLayoutProvider>;
+  return <TodayLayoutProvider key={user.id} ownerId={user.id}><PlatformWorkspaceProvider><StudyNavigation>{children}<StudyPrompts key={user.id} /><ExtensionStudySync /><StudyAlerts ownerId={user.id} /></StudyNavigation></PlatformWorkspaceProvider></TodayLayoutProvider>;
 }
 
 function SignInGate() {

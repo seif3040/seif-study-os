@@ -1,4 +1,3 @@
-import { offlineFetch } from "@/lib/offlineClient";
 import { remainingStudyMessage } from "@/lib/studyBrief";
 import { notifyStudy } from "@/lib/studyAlerts";
 import { trpc } from "@/lib/trpc";
@@ -103,7 +102,7 @@ const trpcClient = trpc.createClient({
         return {};
       },
       fetch(input, init) {
-        return offlineFetch(input, {
+        return fetch(input, {
           ...(init ?? {}),
           credentials: "include",
         });
