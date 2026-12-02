@@ -118,7 +118,6 @@ export async function offlineFetch(input: RequestInfo | URL, init?: RequestInit)
     write = { key: crypto.randomUUID(), ownerId: owner, path,
       input: superjson.stringify(superjson.deserialize(JSON.parse(String(init?.body ?? "{}")))),
       at: Date.now(), localId: -(Date.now() * 1000 + Math.floor(Math.random() * 1000)) };
-    await store("writes", "readwrite", object => object.put(write!));
   }
   try {
     // Browser connectivity hints can be false even while the server is reachable.
@@ -129,13 +128,11 @@ export async function offlineFetch(input: RequestInfo | URL, init?: RequestInit)
         body: JSON.stringify({ ownerId: owner, key: write.key, path, input: write.input }) });
       const result = await reply.json();
       if (!reply.ok) {
-        await store("writes", "readwrite", object => object.delete(write!.key));
         return new Response(JSON.stringify({ error: { json: {
           message: result.error ?? "تعذّر حفظ التعديل.", code: -32600,
           data: { code: reply.status === 401 ? "UNAUTHORIZED" : "BAD_REQUEST", httpStatus: reply.status, path },
         } } }), { status: reply.status, headers: { "Content-Type": "application/json" } });
       }
-      await store("writes", "readwrite", object => object.delete(write!.key));
       response = new Response(JSON.stringify({ result: { data: superjson.serialize(result.output?.value) } }), { headers: { "Content-Type": "application/json" } });
     } else response = await fetch(input, { ...init, credentials: "include" });
     if (method === "GET" && response.ok) {
@@ -160,6 +157,7 @@ export async function offlineFetch(input: RequestInfo | URL, init?: RequestInit)
       throw new Error("الصفحة دي لسه ما اتحفظتش للأوفلاين. افتحها مرة بالنت الأول.");
     }
     if (!write) throw new Error("الخطوة دي محتاجة اتصال. تقدر تكمل باقي شغلك المحفوظ على الجهاز.");
+    await store("writes", "readwrite", object => object.put(write!));
     await projectCaches(write);
     notify();
     const created = path.endsWith(".create") || /\.create(Subject|Chapter|Lesson)$/.test(path);
