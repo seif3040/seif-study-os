@@ -32,7 +32,7 @@ export default function TodayScreen() {
     </>}
     <Text style={styles.section}>المراجعات المستحقة</Text>
     {reviews.isLoading ? <ActivityIndicator color={colors.primary} /> : reviews.isError ? <Action label="إعادة تحميل المراجعات" onPress={() => reviews.refetch()} /> : !reviews.data?.length ? <Text style={styles.empty}>مفيش دروس مكتملة محتاجة مراجعة لامتحان جاي.</Text> : reviews.data.map(item => <View key={item.id} style={styles.card}><Text style={styles.cardTitle}>{item.title}</Text><Text style={styles.muted}>{item.subject} · {item.examTitle}</Text><Action label="راجعت الدرس" disabled={review.isPending} onPress={() => review.mutate({ lessonId: item.id })} /></View>)}
-    <Action label="كتبي ومصادر المذاكرة" onPress={() => router.push("/study-hub")} />
+    <Action label="كتبي ومصادر المذاكرة" onPress={() => router.push("/study-library")} />
   </ScrollView></ScreenContainer>;
 }
 function Metric({ label, value }: { label: string; value: string }) { return <View style={styles.metric}><Text style={styles.muted}>{label}</Text><Text style={styles.strong}>{value}</Text></View>; }
