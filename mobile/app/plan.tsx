@@ -66,6 +66,7 @@ export default function PlanScreen() {
           <Text style={styles.cardTitle}>{row.lesson!.title}</Text>
           <Text style={styles.muted}>{row.lesson!.estimatedMinutes} دقيقة · التقدم {row.progress?.progress ?? 0}%</Text>
           <View style={styles.actions}>
+            <Action label="افتح الدرس" onPress={() => router.push({ pathname: "/lesson/[id]", params: { id: String(row.lesson!.id) } } as never)} />
             {row.progress?.status === "completed" ? <><Action label="راجعت الدرس" disabled={review.isPending} onPress={() => review.mutate({ lessonId: row.lesson!.id })} /><Action label="إعادة فتح الدرس" disabled={reopen.isPending} onPress={() => reopen.mutate({ lessonId: row.lesson!.id })} /></> : <>
               <Action label="+10%" disabled={progress.isPending} onPress={() => progress.mutate({ lessonId: row.lesson!.id, progress: Math.min(99, (row.progress?.progress ?? 0) + 10) })} />
               <Action label="اكتمل" disabled={complete.isPending} onPress={() => complete.mutate({ lessonId: row.lesson!.id })} />
