@@ -35,13 +35,13 @@ export default function CalendarScreen() {
     const day = keyFor(date);
     for (const slot of planner.data?.slots ?? []) {
       if ((slot.onlyDay ? slot.onlyDay === day : slot.weekday === date.getDay() && slot.dateOverrides?.[day] !== false) && (!slot.everyOtherWeekFrom || (Date.parse(`${day}T12:00:00Z`) - Date.parse(`${slot.everyOtherWeekFrom}T12:00:00Z`)) >= 0 && Math.floor((Date.parse(`${day}T12:00:00Z`) - Date.parse(`${slot.everyOtherWeekFrom}T12:00:00Z`)) / 604800000) % 2 === 0)) {
-        rows.push({ key: `class-${slot.id}-${day}`, title: slot.title, type: `Class ${slot.start}–${slot.end}`, date: `${day}T12:00:00` });
+        rows.push({ key: `class-${slot.id}-${day}`, title: slot.title, type: `Class ${slot.start}–${slot.end}`, date: new Date(`${day}T12:00:00`) });
       }
     }
   }
   for (const item of reviews.data ?? []) {
     const day = typeof item.day === "string" ? item.day.slice(0, 10) : "";
-    if (day) rows.push({ key: `review-${item.id}`, title: item.title, type: "Review", date: `${day}T12:00:00` });
+    if (day) rows.push({ key: `review-${item.id}`, title: item.title, type: "Review", date: new Date(`${day}T12:00:00`) });
   }
   rows.sort((a, b) => new Date(a.date ?? 0).getTime() - new Date(b.date ?? 0).getTime());
   const selectedRows = rows.filter(row => row.date && keyFor(new Date(row.date)) === selected);
