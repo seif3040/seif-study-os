@@ -14,6 +14,8 @@ export default function BacklogScreen() {
   const utils = trpc.useUtils();
   const planner = trpc.planner.list.useQuery();
   const today = cairoDay();
+  const dayStart = new Date(today + "T00:00:00");
+  const calendar = trpc.calendar.list.useQuery({ from: dayStart, to: new Date(dayStart.getFullYear(), dayStart.getMonth(), dayStart.getDate() + 1) });
   const plan = trpc.studyPlan.list.useQuery();
   const [subjectId, setSubjectId] = useState<number | null>(null);
   const [budget, setBudget] = useState(45);
@@ -38,6 +40,8 @@ export default function BacklogScreen() {
   const occupied = [
     ...(planner.data?.slots ?? []).filter(slot => slot.onlyDay ? slot.onlyDay === today : slot.weekday === weekday && slot.dateOverrides?.[today] !== false && (!slot.everyOtherWeekFrom || (Date.parse(today) - Date.parse(slot.everyOtherWeekFrom)) >= 0 && Math.floor((Date.parse(today) - Date.parse(slot.everyOtherWeekFrom)) / 604800000) % 2 === 0)).map(slot => [mins(slot.start), mins(slot.end)] as [number, number]),
     ...(planner.data?.studySessions ?? []).filter(item => item.day === today && !item.done).map(item => [mins(item.start), mins(item.end)] as [number, number]),
+    ...(calendar.data?.events ?? []).map(event => { const start = new Date(event.startsAt); const end = event.endsAt ? new Date(event.endsAt) : new Date(start.getTime() + 60 * 60_000); return [start.getHours() * 60 + start.getMinutes(), end.getHours() * 60 + end.getMinutes()] as [number, number]; }),
+    ...(calendar.data?.exams ?? []).map(exam => { const start = new Date(exam.scheduledAt); return [start.getHours() * 60 + start.getMinutes(), start.getHours() * 60 + start.getMinutes() + 90] as [number, number]; }),
   ];
   const cursorStart = Math.max(7 * 60, new Date().getHours() * 60 + new Date().getMinutes());
   let cursor = cursorStart; let nextFree: [number, number] | null = null;
