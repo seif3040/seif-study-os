@@ -20,7 +20,7 @@ export default function FullOfflineStatus() {
     let running = false;
     async function sync() {
       refresh();
-      if (!navigator.onLine || running) return;
+      if (running) return;
       running = true; if (live) setBusy(true);
       try { if (await synchronizeWrites()) await utils.invalidate(); if (live) setError(""); }
       catch { if (live) setError("لسه فيه تغييرات مستنية اتصال ثابت للمزامنة."); }

@@ -121,7 +121,7 @@ export async function offlineFetch(input: RequestInfo | URL, init?: RequestInit)
     await store("writes", "readwrite", object => object.put(write!));
   }
   try {
-    if (!navigator.onLine) throw new TypeError("offline");
+    // Browser connectivity hints can be false even while the server is reachable.
     let response: Response;
     if (write) {
       const reply = await fetch("/api/offline/apply", { method: "POST", credentials: "include",
@@ -179,7 +179,6 @@ function replaceIds(value: unknown, ids: Record<string, number>): unknown {
 }
 export function synchronizeWrites() {
   syncing ??= (async () => {
-    if (!navigator.onLine) return 0;
     const owner = offlineOwner();
     const session = await fetch("/api/trpc/auth.me", { credentials: "include", cache: "no-store" });
     if (!session.ok || (await session.json()).result?.data?.json?.id !== owner) return 0;
@@ -194,7 +193,9 @@ export function synchronizeWrites() {
       const result = await response.json();
       if (!response.ok || !result.success) {
         await store("writes", "readwrite", object => object.put({ ...item, error: result.error ?? "تعذّرت المزامنة." }));
-        notify(); break;
+        notify();
+        if (response.status === 401 || response.status === 403 || response.status >= 500) break;
+        continue;
       }
       if (Number.isSafeInteger(result.output?.createdId) && result.output.createdId > 0) {
         ids[String(item.localId)] = result.output.createdId;
