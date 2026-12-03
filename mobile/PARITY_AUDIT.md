@@ -39,4 +39,4 @@ Implemented in this pass: Welcome recap, Today overview and tasks, cross-workspa
 - Notebooks: compared with current website, added notebook switching, explanation, source size checks and quiz creation.
 - Android hardware QA cannot be claimed without a connected device or emulator.
 
-- Exam comparison: native create now accepts subject, linked lessons and a scheduled date; edit can change title and date; attempt entry accepts difficulty, date and missed topics. Website also has result imports and scheduled recurring exams. Notebook quiz creation is now available in the native Notebook route. Preparation navigation exists but requires Android device QA.
+- Exam comparison: native create now accepts subject, linked lessons and a scheduled date; edit can change title and date; attempt entry accepts difficulty, date and missed topics. Website also has bulk result imports. Native creation now supports weekly recurrence and during-class scheduling. Notebook quiz creation is now available in the native Notebook route. Preparation navigation exists but requires Android device QA.
