@@ -1,3 +1,4 @@
+import { useAppTheme } from "@/lib/app-theme";
 import { useState } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
@@ -6,6 +7,8 @@ import { colors } from "@/constants/theme";
 import { trpc } from "@/lib/trpc";
 
 export default function PlanScreen() {
+  const { theme } = useAppTheme();
+  if (stylesTheme !== theme) { styles = buildStyles(); stylesTheme = theme; }
   const utils = trpc.useUtils();
   const plan = trpc.studyPlan.list.useQuery();
   const params = useLocalSearchParams<{ subject?: string }>();
@@ -91,10 +94,12 @@ function Choice({ title, active, onPress }: { title: string; active: boolean; on
 function Action({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
   return <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={[styles.button, disabled && styles.disabled]}><Text style={styles.buttonText}>{label}</Text></Pressable>;
 }
-const styles = StyleSheet.create({
+let styles = buildStyles();
+let stylesTheme: "light" | "dark" = "light";
+function buildStyles() { return StyleSheet.create({
   content: { padding: 20, paddingBottom: 50, gap: 9 }, back: { color: colors.primary, fontWeight: "800", textAlign: "right", fontSize: 16 }, title: { color: colors.foreground, fontSize: 30, fontWeight: "900", textAlign: "right", marginTop: 12 }, subtitle: { color: colors.muted, textAlign: "right", lineHeight: 22, marginBottom: 10 },
   section: { color: colors.foreground, textAlign: "right", fontWeight: "900", fontSize: 19, marginTop: 16 }, form: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: 16, padding: 12, gap: 8 }, input: { borderColor: colors.border, borderWidth: 1, borderRadius: 11, padding: 12, color: colors.foreground, textAlign: "right" },
   choice: { borderWidth: 1, borderColor: colors.border, borderRadius: 12, padding: 14, backgroundColor: colors.surface }, selected: { borderColor: colors.primary, backgroundColor: colors.primarySoft }, choiceText: { color: colors.foreground, textAlign: "right", fontWeight: "700" }, selectedText: { color: colors.primary },
   card: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: 17, padding: 14, gap: 7 }, cardTitle: { color: colors.foreground, fontWeight: "900", textAlign: "right", fontSize: 16 }, muted: { color: colors.muted, textAlign: "right", fontSize: 12 }, actions: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 8 },
   button: { backgroundColor: colors.primarySoft, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, alignItems: "center" }, buttonText: { color: colors.primary, fontWeight: "800" }, disabled: { opacity: 0.45 }, empty: { color: colors.muted, textAlign: "center", padding: 20 }, error: { color: "#b91c1c", textAlign: "right", padding: 10 },
-});
+}); }

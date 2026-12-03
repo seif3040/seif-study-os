@@ -1,3 +1,4 @@
+import { useAppTheme } from "@/lib/app-theme";
 import { useState } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { ScreenContainer } from "@/components/screen-container";
@@ -8,6 +9,8 @@ type Priority = "urgent" | "medium" | "low";
 const labels: Record<Priority, string> = { urgent: "عاجل", medium: "متوسط", low: "عادي" };
 
 export default function TasksScreen() {
+  const { theme } = useAppTheme();
+  if (stylesTheme !== theme) { styles = buildStyles(); stylesTheme = theme; }
   const utils = trpc.useUtils();
   const tasks = trpc.tasks.list.useQuery();
   const [title, setTitle] = useState("");
@@ -55,7 +58,9 @@ function PriorityPicker({ value, onChange }: { value: Priority; onChange: (value
 function Action({ label, onPress, disabled, destructive }: { label: string; onPress: () => void; disabled?: boolean; destructive?: boolean }) {
   return <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onPress} style={[styles.action, disabled && styles.disabled]}><Text style={destructive ? styles.deleteText : styles.actionText}>{label}</Text></Pressable>;
 }
-const styles = StyleSheet.create({
+let styles = buildStyles();
+let stylesTheme: "light" | "dark" = "light";
+function buildStyles() { return StyleSheet.create({
   content: { padding: 20, gap: 12, paddingBottom: 40 }, title: { fontSize: 28, fontWeight: "900", textAlign: "right", color: colors.foreground }, subtitle: { textAlign: "right", color: colors.muted, marginBottom: 8 },
   form: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 18, padding: 14, gap: 10 }, input: { borderWidth: 1, borderColor: colors.border, borderRadius: 12, padding: 12, textAlign: "right", color: colors.foreground, fontSize: 16 },
   priorityRow: { flexDirection: "row-reverse", gap: 7 }, priority: { flex: 1, borderWidth: 1, borderColor: colors.border, borderRadius: 10, padding: 9, alignItems: "center" }, priorityActive: { backgroundColor: colors.primary, borderColor: colors.primary }, priorityText: { color: colors.muted, fontWeight: "700" }, priorityTextActive: { color: "#fff", fontWeight: "800" },
@@ -63,4 +68,4 @@ const styles = StyleSheet.create({
   task: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 16, padding: 15, gap: 10 }, taskTitle: { color: colors.foreground, fontSize: 16, fontWeight: "800", textAlign: "right" }, taskMeta: { color: colors.muted, textAlign: "right", marginTop: 5 }, done: { textDecorationLine: "line-through", color: colors.muted },
   edit: { gap: 10 }, actions: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 8, alignItems: "center" }, action: { backgroundColor: colors.primarySoft, paddingHorizontal: 11, paddingVertical: 9, borderRadius: 10 }, actionText: { color: colors.primary, fontWeight: "800" }, deleteText: { color: "#b91c1c", fontWeight: "800" }, completed: { color: colors.primary, fontWeight: "800" },
   error: { color: "#b91c1c", textAlign: "right", padding: 10 }, empty: { textAlign: "center", color: colors.muted, padding: 30 },
-});
+}); }

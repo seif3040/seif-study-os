@@ -1,3 +1,4 @@
+import { useAppTheme } from "@/lib/app-theme";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
@@ -16,6 +17,8 @@ type Subject = (typeof subjects)[number]["id"];
 const clock = (seconds: number) => `${String(Math.floor(seconds / 3600)).padStart(2, "0")}:${String(Math.floor(seconds % 3600 / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
 
 export default function VideoScreen() {
+  const { theme } = useAppTheme();
+  if (stylesTheme !== theme) { styles = buildStyles(); stylesTheme = theme; }
   const [localUri, setLocalUri] = useState<string | null>(null);
   const [focusPhase, setFocusPhase] = useState<"idle" | "study" | "break">("idle");
   const [focusLeft, setFocusLeft] = useState(45 * 60);
@@ -147,8 +150,10 @@ export default function VideoScreen() {
 }
 function Action({ label, onPress, disabled, selected }: { label: string; onPress: () => void; disabled?: boolean; selected?: boolean }) { return <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={[styles.action, selected && styles.selected, disabled && styles.disabled]}><Text style={[styles.actionText, selected && styles.selectedText]}>{label}</Text></Pressable>; }
 function LocalVideo({ uri }: { uri: string }) { const player = useVideoPlayer(uri); return <VideoView player={player} nativeControls allowsFullscreen style={{ width: "100%", height: 230 }} />; }
-const styles = StyleSheet.create({
+let styles = buildStyles();
+let stylesTheme: "light" | "dark" = "light";
+function buildStyles() { return StyleSheet.create({
   content: { padding: 20, paddingBottom: 50, gap: 11 }, back: { color: colors.primary, textAlign: "right", fontWeight: "800" }, title: { color: colors.foreground, fontSize: 27, fontWeight: "900", textAlign: "right", marginTop: 12 }, subtitle: { color: colors.muted, textAlign: "right", lineHeight: 21 }, section: { color: colors.foreground, textAlign: "right", fontWeight: "900", fontSize: 18 }, label: { color: colors.foreground, textAlign: "right", fontWeight: "800" },
   card: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: 17, padding: 14, gap: 10 }, choices: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 7 }, action: { backgroundColor: colors.primarySoft, borderRadius: 10, paddingHorizontal: 11, paddingVertical: 10 }, actionText: { color: colors.primary, fontWeight: "800" }, selected: { backgroundColor: colors.primary }, selectedText: { color: "#fff" }, disabled: { opacity: 0.45 }, input: { borderColor: colors.border, borderWidth: 1, borderRadius: 11, padding: 12, color: colors.foreground, textAlign: "right" }, ltr: { textAlign: "left" }, multiline: { minHeight: 90, textAlignVertical: "top" },
   timer: { backgroundColor: colors.primarySoft, borderRadius: 16, padding: 16, alignItems: "center" }, time: { color: colors.primary, fontSize: 35, fontWeight: "900", fontVariant: ["tabular-nums"] }, muted: { color: colors.muted, textAlign: "right", lineHeight: 21 }, error: { color: colors.error, textAlign: "right" }, empty: { color: colors.muted, textAlign: "center", padding: 12 }, note: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10, gap: 7 }, cardTitle: { color: colors.foreground, textAlign: "right", fontWeight: "800" }, body: { color: colors.foreground, textAlign: "right", lineHeight: 22 }, history: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 9, gap: 4 },
-});
+}); }

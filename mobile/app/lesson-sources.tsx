@@ -1,3 +1,4 @@
+import { useAppTheme } from "@/lib/app-theme";
 import { useState } from "react";
 import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
@@ -16,6 +17,8 @@ const deliveryLabels = { online: "أونلاين", in_person: "حضوري", hybr
 const roleLabels = { primary: "مصدر أساسي", review: "مراجعة", support: "دعم" };
 
 export default function LessonSourcesScreen() {
+  const { theme } = useAppTheme();
+  if (stylesTheme !== theme) { styles = buildStyles(); stylesTheme = theme; }
   const utils = trpc.useUtils();
   const query = trpc.lessonSources.list.useQuery();
   const [form, setForm] = useState<SourceDraft>(blank);
@@ -77,9 +80,11 @@ function Field({ label, value, onChange, maxLength, multiline }: { label: string
 function Action({ label, onPress, disabled, selected }: { label: string; onPress: () => void; disabled?: boolean; selected?: boolean }) {
   return <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={[styles.action, selected && styles.selected, disabled && styles.disabled]}><Text style={[styles.actionText, selected && styles.selectedText]}>{label}</Text></Pressable>;
 }
-const styles = StyleSheet.create({
+let styles = buildStyles();
+let stylesTheme: "light" | "dark" = "light";
+function buildStyles() { return StyleSheet.create({
   content: { padding: 20, paddingBottom: 50, gap: 10 }, back: { color: colors.primary, textAlign: "right", fontWeight: "800" }, title: { color: colors.foreground, fontSize: 30, fontWeight: "900", textAlign: "right", marginTop: 12 }, subtitle: { color: colors.muted, textAlign: "right", marginBottom: 6 },
   card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 16, padding: 14, gap: 9 }, cardTitle: { color: colors.foreground, textAlign: "right", fontWeight: "900", fontSize: 17 }, muted: { color: colors.muted, textAlign: "right" }, note: { color: colors.foreground, textAlign: "right", lineHeight: 22 }, label: { color: colors.foreground, textAlign: "right", fontWeight: "800" },
   input: { borderWidth: 1, borderColor: colors.border, borderRadius: 11, padding: 12, color: colors.foreground, textAlign: "right" }, multiline: { minHeight: 80, textAlignVertical: "top" }, actions: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 8 },
   action: { backgroundColor: colors.primarySoft, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10 }, actionText: { color: colors.primary, fontWeight: "800" }, selected: { backgroundColor: colors.primary }, selectedText: { color: "#fff" }, disabled: { opacity: 0.45 }, empty: { color: colors.muted, textAlign: "center" }, error: { color: "#b91c1c", textAlign: "right" },
-});
+}); }

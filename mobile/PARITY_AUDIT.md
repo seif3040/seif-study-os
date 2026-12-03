@@ -35,6 +35,6 @@ Implemented in this pass: Welcome recap, Today overview and tasks, cross-workspa
 - Study library: online homework creation, per-lesson book completion, and mistake answers revealed on demand before marking.
 - Quran: in-app audio controls and English verse translation loaded for the chosen surah.
 - Analytics and rewards: per-subject metrics, purchase history, and reward creation/visibility for admins.
-- Settings: editable sign-in email, server backup creation/export/restore preview, and independent account creation for admins. Appearance controls still require a shared app-wide theme implementation.
+- Settings: editable sign-in email, server backup creation/export/restore preview, and independent account creation for admins. Light, dark and system appearance controls now update native screen palettes.
 - Notebooks: compared with current website, added notebook switching, explanation, source size checks and quiz creation.
 - Android hardware QA cannot be claimed without a connected device or emulator.

@@ -1,3 +1,4 @@
+import { useAppTheme } from "@/lib/app-theme";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { ScreenContainer } from "@/components/screen-container";
@@ -6,6 +7,8 @@ import { trpc } from "@/lib/trpc";
 
 const target = Date.parse("2027-05-01T00:00:00Z");
 export default function TodayScreen() {
+  const { theme } = useAppTheme();
+  if (stylesTheme !== theme) { styles = buildStyles(); stylesTheme = theme; }
   const utils = trpc.useUtils();
   const summary = trpc.dashboard.summary.useQuery();
   const video = trpc.video.open.useQuery();
@@ -43,9 +46,11 @@ export default function TodayScreen() {
 }
 function Metric({ label, value }: { label: string; value: string }) { return <View style={styles.metric}><Text style={styles.muted}>{label}</Text><Text style={styles.strong}>{value}</Text></View>; }
 function Action({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) { return <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={[styles.action, disabled && styles.disabled]}><Text style={styles.actionText}>{label}</Text></Pressable>; }
-const styles = StyleSheet.create({
+let styles = buildStyles();
+let stylesTheme: "light" | "dark" = "light";
+function buildStyles() { return StyleSheet.create({
   content: { padding: 20, paddingBottom: 50, gap: 10 }, back: { color: colors.primary, textAlign: "right", fontWeight: "800" }, hero: { backgroundColor: colors.primary, borderRadius: 24, padding: 23, gap: 12 }, heroDate: { color: "#d5fff6", textAlign: "right" }, heroTitle: { color: "#fff", fontSize: 33, fontWeight: "900", textAlign: "right" }, heroHint: { color: "#fff", textAlign: "right" },
   section: { color: colors.foreground, textAlign: "right", fontSize: 19, fontWeight: "900", marginTop: 16 }, card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 16, padding: 16, gap: 9 }, cardTitle: { color: colors.foreground, fontWeight: "800", textAlign: "right", fontSize: 16 }, muted: { color: colors.muted, textAlign: "right" }, strong: { color: colors.primary, fontWeight: "900", fontSize: 18, textAlign: "right", marginTop: 5 },
   actions: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 7 }, metrics: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 8 }, metric: { width: "48%", flexGrow: 1, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 14, padding: 12 }, task: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 14, padding: 12, flexDirection: "row-reverse", gap: 10, alignItems: "center" }, taskBody: { flex: 1 }, taskTitle: { color: colors.foreground, textAlign: "right", fontWeight: "800" }, done: { color: colors.muted, textDecorationLine: "line-through" }, urgent: { color: colors.error, textAlign: "right" },
   action: { backgroundColor: colors.primarySoft, borderRadius: 11, padding: 11, alignItems: "center" }, actionText: { color: colors.primary, fontWeight: "800" }, disabled: { opacity: 0.45 }, empty: { color: colors.muted, textAlign: "center", padding: 20 },
-});
+}); }

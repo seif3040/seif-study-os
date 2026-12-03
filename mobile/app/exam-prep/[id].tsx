@@ -1,3 +1,4 @@
+import { useAppTheme } from "@/lib/app-theme";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
@@ -6,6 +7,8 @@ import { colors } from "@/constants/theme";
 import { trpc } from "@/lib/trpc";
 
 export default function ExamPrepScreen() {
+  const { theme } = useAppTheme();
+  if (stylesTheme !== theme) { styles = buildStyles(); stylesTheme = theme; }
   const { id } = useLocalSearchParams<{ id: string }>();
   const examId = Number(id);
   const exams = trpc.exams.list.useQuery();
@@ -59,6 +62,8 @@ export default function ExamPrepScreen() {
   </ScrollView></ScreenContainer>;
 }
 function Action({ label, onPress, disabled, selected }: { label: string; onPress: () => void; disabled?: boolean; selected?: boolean }) { return <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={[styles.action, selected && styles.selected, disabled && styles.disabled]}><Text style={[styles.actionText, selected && styles.selectedText]}>{label}</Text></Pressable>; }
-const styles = StyleSheet.create({
+let styles = buildStyles();
+let stylesTheme: "light" | "dark" = "light";
+function buildStyles() { return StyleSheet.create({
   content: { padding: 20, paddingBottom: 50, gap: 10 }, back: { color: colors.primary, textAlign: "right", fontWeight: "800" }, title: { color: colors.foreground, fontSize: 29, fontWeight: "900", textAlign: "right", marginTop: 14 }, subtitle: { color: colors.muted, textAlign: "right" }, section: { color: colors.foreground, fontSize: 19, fontWeight: "900", textAlign: "right" }, card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 16, padding: 15, gap: 10 }, chapter: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 9, gap: 6 }, lesson: { flexDirection: "row-reverse", justifyContent: "space-between", gap: 8 }, lessonText: { color: colors.foreground, fontWeight: "700", textAlign: "right", flex: 1 }, cardTitle: { color: colors.foreground, textAlign: "right", fontWeight: "800" }, muted: { color: colors.muted, textAlign: "right" }, choices: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 7 }, input: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, padding: 12, textAlign: "right", color: colors.foreground, minHeight: 70 }, action: { backgroundColor: colors.primarySoft, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 10 }, actionText: { color: colors.primary, fontWeight: "800" }, selected: { backgroundColor: colors.primary }, selectedText: { color: "#fff" }, disabled: { opacity: 0.45 }, empty: { color: colors.muted, textAlign: "center", padding: 20 }, error: { color: colors.error, textAlign: "right" },
-});
+}); }

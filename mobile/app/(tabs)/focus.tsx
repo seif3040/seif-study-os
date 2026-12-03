@@ -1,3 +1,4 @@
+import { useAppTheme } from "@/lib/app-theme";
 import { useEffect, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
@@ -12,6 +13,8 @@ const BREAK_SECONDS = 15 * 60;
 const formatTime = (value: number) => `${Math.floor(value / 60).toString().padStart(2, "0")}:${(value % 60).toString().padStart(2, "0")}`;
 
 export default function FocusScreen() {
+  const { theme } = useAppTheme();
+  if (stylesTheme !== theme) { styles = buildStyles(); stylesTheme = theme; }
   useKeepAwake();
   const [running, setRunning] = useState(false);
   const [phase, setPhase] = useState<"idle" | "focus" | "break">("idle");
@@ -52,5 +55,7 @@ export default function FocusScreen() {
   return <ScreenContainer style={styles.container}><Text style={styles.title}>Focus Lounge</Text><Text style={styles.subtitle}>{focusMinutes} دقيقة تركيز · 15 دقيقة راحة</Text><View style={styles.timer}><Text style={styles.phase}>{label}</Text><Text style={styles.time}>{formatTime(remaining)}</Text><Text style={styles.tip}>{phase === "break" ? "قوم اتحرك واشرب مية، وارجع أقوى." : "اقفل المشتتات وخلي الجلسة دي ليك."}</Text></View>{phase === "idle" ? <Pressable disabled={start.isPending} onPress={startFocus} style={styles.primary}>{start.isPending ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryText}>ابدأ {focusMinutes} دقيقة</Text>}</Pressable> : phase === "break" ? <Text style={styles.breakNotice}>المؤقت هيبدأ جلسة جديدة بعد الاستراحة.</Text> : <Pressable onPress={togglePause} style={styles.secondary}><Text style={styles.secondaryText}>{running ? "إيقاف مؤقت" : "كمّل الجلسة"}</Text></Pressable>}</ScreenContainer>;
 }
 
-const styles = StyleSheet.create({ container: { padding: 20, alignItems: "center" }, title: { color: colors.foreground, fontSize: 29, fontWeight: "900", textAlign: "center", marginTop: 30 }, subtitle: { color: colors.muted, marginTop: 7 }, timer: { width: "100%", backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: 28, alignItems: "center", paddingVertical: 42, marginTop: 30, marginBottom: 20 }, phase: { color: colors.primary, fontWeight: "800", fontSize: 17 }, time: { color: colors.foreground, fontSize: 64, fontWeight: "900", marginVertical: 14, fontVariant: ["tabular-nums"] }, tip: { color: colors.muted, textAlign: "center", paddingHorizontal: 25 }, primary: { width: "100%", backgroundColor: colors.primary, padding: 16, borderRadius: 15, alignItems: "center" }, primaryText: { color: "#fff", fontWeight: "900", fontSize: 17 }, secondary: { width: "100%", backgroundColor: colors.primarySoft, padding: 16, borderRadius: 15, alignItems: "center" }, secondaryText: { color: colors.primary, fontWeight: "900", fontSize: 17 }, breakNotice: { color: colors.success, fontWeight: "800" },
-});
+let styles = buildStyles();
+let stylesTheme: "light" | "dark" = "light";
+function buildStyles() { return StyleSheet.create({ container: { padding: 20, alignItems: "center" }, title: { color: colors.foreground, fontSize: 29, fontWeight: "900", textAlign: "center", marginTop: 30 }, subtitle: { color: colors.muted, marginTop: 7 }, timer: { width: "100%", backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: 28, alignItems: "center", paddingVertical: 42, marginTop: 30, marginBottom: 20 }, phase: { color: colors.primary, fontWeight: "800", fontSize: 17 }, time: { color: colors.foreground, fontSize: 64, fontWeight: "900", marginVertical: 14, fontVariant: ["tabular-nums"] }, tip: { color: colors.muted, textAlign: "center", paddingHorizontal: 25 }, primary: { width: "100%", backgroundColor: colors.primary, padding: 16, borderRadius: 15, alignItems: "center" }, primaryText: { color: "#fff", fontWeight: "900", fontSize: 17 }, secondary: { width: "100%", backgroundColor: colors.primarySoft, padding: 16, borderRadius: 15, alignItems: "center" }, secondaryText: { color: colors.primary, fontWeight: "900", fontSize: 17 }, breakNotice: { color: colors.success, fontWeight: "800" },
+}); }

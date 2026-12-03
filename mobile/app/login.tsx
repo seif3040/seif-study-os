@@ -1,3 +1,4 @@
+import { useAppTheme } from "@/lib/app-theme";
 import { useState } from "react";
 import { router } from "expo-router";
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
@@ -6,6 +7,8 @@ import { colors } from "@/constants/theme";
 import { useMobileAuth } from "@/hooks/use-mobile-auth";
 
 export default function LoginScreen() {
+  const { theme } = useAppTheme();
+  if (stylesTheme !== theme) { styles = buildStyles(); stylesTheme = theme; }
   const { signIn } = useMobileAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -34,7 +37,9 @@ export default function LoginScreen() {
   </ScreenContainer>;
 }
 
-const styles = StyleSheet.create({
+let styles = buildStyles();
+let stylesTheme: "light" | "dark" = "light";
+function buildStyles() { return StyleSheet.create({
   container: { alignItems: "center", justifyContent: "center", padding: 20 },
   card: { width: "100%", maxWidth: 430, backgroundColor: colors.surface, borderRadius: 28, padding: 24, borderWidth: 1, borderColor: colors.border },
   logo: { alignSelf: "center", width: 58, height: 58, borderRadius: 18, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center", marginBottom: 14 },
@@ -49,4 +54,4 @@ const styles = StyleSheet.create({
   buttonText: { color: "#fff", fontWeight: "800", fontSize: 16 },
   disabled: { opacity: 0.45 },
   pressed: { transform: [{ scale: 0.98 }] },
-});
+}); }

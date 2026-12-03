@@ -1,3 +1,4 @@
+import { useAppTheme } from "@/lib/app-theme";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { ScreenContainer } from "@/components/screen-container";
@@ -5,6 +6,8 @@ import { colors } from "@/constants/theme";
 import { trpc } from "@/lib/trpc";
 
 export default function TaskDetailScreen() {
+  const { theme } = useAppTheme();
+  if (stylesTheme !== theme) { styles = buildStyles(); stylesTheme = theme; }
   const { id } = useLocalSearchParams<{ id: string }>();
   const utils = trpc.useUtils();
   const tasks = trpc.tasks.list.useQuery();
@@ -22,4 +25,6 @@ export default function TaskDetailScreen() {
     </View>}
   </ScrollView></ScreenContainer>;
 }
-const styles = StyleSheet.create({ content: { padding: 20, gap: 14 }, back: { color: colors.primary, textAlign: "right", fontWeight: "800" }, card: { backgroundColor: colors.surface, padding: 18, borderRadius: 16, borderColor: colors.border, borderWidth: 1, gap: 14 }, title: { color: colors.foreground, textAlign: "right", fontSize: 24, fontWeight: "900" }, body: { color: colors.foreground, textAlign: "right", lineHeight: 22 }, meta: { color: colors.muted, textAlign: "right" }, action: { backgroundColor: colors.primarySoft, padding: 12, borderRadius: 10, alignItems: "center" }, actionText: { color: colors.primary, fontWeight: "800" } });
+let styles = buildStyles();
+let stylesTheme: "light" | "dark" = "light";
+function buildStyles() { return StyleSheet.create({ content: { padding: 20, gap: 14 }, back: { color: colors.primary, textAlign: "right", fontWeight: "800" }, card: { backgroundColor: colors.surface, padding: 18, borderRadius: 16, borderColor: colors.border, borderWidth: 1, gap: 14 }, title: { color: colors.foreground, textAlign: "right", fontSize: 24, fontWeight: "900" }, body: { color: colors.foreground, textAlign: "right", lineHeight: 22 }, meta: { color: colors.muted, textAlign: "right" }, action: { backgroundColor: colors.primarySoft, padding: 12, borderRadius: 10, alignItems: "center" }, actionText: { color: colors.primary, fontWeight: "800" } }); }

@@ -1,3 +1,4 @@
+import { useAppTheme } from "@/lib/app-theme";
 import { useState } from "react";
 import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
@@ -12,6 +13,8 @@ type ReviewRow = { subject: { id: number; title: string }; chapter: { title: str
 const sections: { id: Section; label: string }[] = [{ id: "books", label: "الكتب" }, { id: "homework", label: "الواجبات" }, { id: "mistakes", label: "كشكول الأخطاء" }, { id: "year", label: "مراجعة آخر السنة" }];
 
 export default function StudyLibraryScreen() {
+  const { theme } = useAppTheme();
+  if (stylesTheme !== theme) { styles = buildStyles(); stylesTheme = theme; }
   const params = useLocalSearchParams<{ section?: Section }>();
   const [section, setSection] = useState<Section>(sections.some(item => item.id === params.section) ? params.section! : "books");
   const [subjectId, setSubjectId] = useState<number | null>(null);
@@ -113,8 +116,10 @@ function YearReviews({ rows, completed, pending, onFinish }: { rows: ReviewRow[]
 function Action({ label, onPress, disabled, selected }: { label: string; onPress: () => void; disabled?: boolean; selected?: boolean }) {
   return <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={[styles.action, selected && styles.selected, disabled && styles.disabled]}><Text style={[styles.actionText, selected && styles.selectedText]}>{label}</Text></Pressable>;
 }
-const styles = StyleSheet.create({
+let styles = buildStyles();
+let stylesTheme: "light" | "dark" = "light";
+function buildStyles() { return StyleSheet.create({
   content: { padding: 20, paddingBottom: 50, gap: 10 }, back: { color: colors.primary, textAlign: "right", fontWeight: "800" }, title: { color: colors.foreground, fontSize: 28, fontWeight: "900", textAlign: "right", marginTop: 14 }, section: { color: colors.foreground, fontSize: 19, fontWeight: "900", textAlign: "right", marginTop: 15 },
   choices: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 7 }, action: { backgroundColor: colors.primarySoft, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10 }, actionText: { color: colors.primary, fontWeight: "800" }, selected: { backgroundColor: colors.primary }, selectedText: { color: "#fff" }, disabled: { opacity: 0.45 },
   input: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 11, padding: 12, color: colors.foreground, textAlign: "right", minHeight: 48 }, card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 15, padding: 14, gap: 9 }, cardTitle: { color: colors.foreground, fontWeight: "800", textAlign: "right" }, muted: { color: colors.muted, textAlign: "right", lineHeight: 22 }, empty: { color: colors.muted, textAlign: "center", padding: 20 }, error: { color: colors.error, textAlign: "right" },
-});
+}); }

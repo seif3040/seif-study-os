@@ -1,3 +1,4 @@
+import { useAppTheme } from "@/lib/app-theme";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
@@ -13,6 +14,8 @@ const shift = (day: string, amount: number) => new Date(Date.parse(day + "T12:00
 const dateLabel = (day: string) => new Intl.DateTimeFormat("ar-EG", { weekday: "long", day: "numeric", month: "short", timeZone: "Africa/Cairo" }).format(new Date(day + "T12:00:00Z"));
 
 export default function WelcomeScreen() {
+  const { theme } = useAppTheme();
+  if (stylesTheme !== theme) { styles = buildStyles(); stylesTheme = theme; }
   const [now, setNow] = useState(() => new Date());
   useEffect(() => { const timer = setInterval(() => setNow(new Date()), 60_000); return () => clearInterval(timer); }, []);
   const today = cairoDay(now);
@@ -60,8 +63,10 @@ function Metric({ label, value }: { label: string; value: string }) {
 function Action({ label, onPress, primary }: { label: string; onPress: () => void; primary?: boolean }) {
   return <Pressable accessibilityRole="button" onPress={onPress} style={[styles.action, primary && styles.primary]}><Text style={[styles.actionText, primary && styles.primaryText]}>{label}</Text></Pressable>;
 }
-const styles = StyleSheet.create({
+let styles = buildStyles();
+let stylesTheme: "light" | "dark" = "light";
+function buildStyles() { return StyleSheet.create({
   content: { padding: 20, paddingBottom: 50, gap: 12 }, hero: { backgroundColor: colors.primary, borderRadius: 24, padding: 24, gap: 12 }, heroDate: { color: "#d5fff6", textAlign: "right" }, heroTitle: { color: "#fff", fontSize: 27, fontWeight: "900", textAlign: "right" }, heroHint: { color: "#fff", textAlign: "right" },
   section: { color: colors.foreground, fontSize: 19, fontWeight: "900", textAlign: "right", marginTop: 12 }, grid: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 8 }, metric: { width: "48%", flexGrow: 1, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, borderRadius: 14, padding: 14 }, metricLabel: { color: colors.muted, textAlign: "right" }, metricValue: { color: colors.primary, textAlign: "right", fontWeight: "900", fontSize: 19, marginTop: 5 },
   day: { borderBottomWidth: 1, borderBottomColor: colors.border, paddingVertical: 9 }, dayTitle: { color: colors.foreground, textAlign: "right", fontWeight: "800" }, dayValue: { color: colors.muted, textAlign: "right", marginTop: 4 }, links: { gap: 8 }, action: { backgroundColor: colors.primarySoft, borderRadius: 12, padding: 14, alignItems: "center" }, actionText: { color: colors.primary, fontWeight: "800" }, primary: { backgroundColor: "#fff" }, primaryText: { color: colors.primary },
-});
+}); }

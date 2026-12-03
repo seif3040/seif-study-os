@@ -1,3 +1,4 @@
+import { useAppTheme } from "@/lib/app-theme";
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { ScreenContainer } from "@/components/screen-container";
@@ -5,6 +6,8 @@ import { colors } from "@/constants/theme";
 import { trpc } from "@/lib/trpc";
 
 export default function LessonJourneyScreen() {
+  const { theme } = useAppTheme();
+  if (stylesTheme !== theme) { styles = buildStyles(); stylesTheme = theme; }
   const { id } = useLocalSearchParams<{ id: string }>();
   const lessonId = Number(id);
   const plan = trpc.studyPlan.list.useQuery();
@@ -44,7 +47,9 @@ export default function LessonJourneyScreen() {
 function Action({ label, onPress }: { label: string; onPress: () => void }) {
   return <Pressable accessibilityRole="button" onPress={onPress} style={styles.action}><Text style={styles.actionText}>{label}</Text></Pressable>;
 }
-const styles = StyleSheet.create({
+let styles = buildStyles();
+let stylesTheme: "light" | "dark" = "light";
+function buildStyles() { return StyleSheet.create({
   content: { padding: 20, paddingBottom: 50, gap: 10 }, back: { color: colors.primary, textAlign: "right", fontWeight: "800" }, title: { color: colors.foreground, fontSize: 29, fontWeight: "900", textAlign: "right", marginTop: 14 }, section: { color: colors.foreground, fontSize: 19, fontWeight: "900", textAlign: "right", marginTop: 14 },
   card: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: 16, padding: 15, gap: 10 }, cardTitle: { color: colors.foreground, textAlign: "right", fontWeight: "800" }, body: { color: colors.foreground, textAlign: "right", lineHeight: 22 }, muted: { color: colors.muted, textAlign: "right", lineHeight: 22 }, track: { height: 8, backgroundColor: colors.primarySoft, borderRadius: 4, overflow: "hidden" }, fill: { height: 8, backgroundColor: colors.primary }, action: { backgroundColor: colors.primarySoft, borderRadius: 10, padding: 12, alignItems: "center" }, actionText: { color: colors.primary, fontWeight: "800" }, empty: { color: colors.muted, textAlign: "center", padding: 20 },
-});
+}); }
