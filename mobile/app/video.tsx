@@ -8,6 +8,7 @@ import { trpc } from "@/lib/trpc";
 import * as DocumentPicker from "expo-document-picker";
 import * as FileSystem from "expo-file-system/legacy";
 import { VideoView, useVideoPlayer } from "expo-video";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const subjects = [
   { id: "arabic", label: "العربي" }, { id: "history", label: "التاريخ" }, { id: "english", label: "الإنجليزي" },
@@ -22,11 +23,16 @@ export default function VideoScreen() {
   const [localUri, setLocalUri] = useState<string | null>(null);
   const [focusPhase, setFocusPhase] = useState<"idle" | "study" | "break">("idle");
   const [focusLeft, setFocusLeft] = useState(45 * 60);
+  const [focusMinutes, setFocusMinutes] = useState(45);
   const [focusId, setFocusId] = useState<number | null>(null);
   const [focusRunning, setFocusRunning] = useState(false);
   const focusStart = trpc.pomodoro.start.useMutation();
   const focusPause = trpc.pomodoro.setPaused.useMutation();
   const focusComplete = trpc.pomodoro.complete.useMutation();
+  useEffect(() => { AsyncStorage.getItem("seif-study-mobile-preferences-v1").then(raw => {
+    const minutes = raw ? Number(JSON.parse(raw).focusMinutes) : 45;
+    if ([25, 45, 50, 60].includes(minutes)) { setFocusMinutes(minutes); setFocusLeft(minutes * 60); }
+  }).catch(() => undefined); }, []);
   const params = useLocalSearchParams<{ subject?: string; lesson?: string }>();
   const initialSubject = subjects.find(item => item.id === params.subject)?.id ?? "other";
   const [subject, setSubject] = useState<Subject>(initialSubject);
@@ -46,6 +52,7 @@ export default function VideoScreen() {
   const currentQuery = trpc.video.current.useQuery({ subject });
   const history = trpc.video.history.useQuery();
   const breakQuery = trpc.planner.studyBreak.useQuery();
+  const breakDuration = breakQuery.data ? Math.max(1, Math.round((breakQuery.data.targetAt - breakQuery.data.startedAt) / 60000)) : 15;
   const session = currentQuery.data;
   const refresh = async () => Promise.all([utils.video.open.invalidate(), utils.video.current.invalidate(), utils.video.history.invalidate()]);
   const failed = (cause: unknown) => setError(cause instanceof Error ? cause.message : "تعذر تنفيذ الطلب.");
@@ -60,7 +67,7 @@ export default function VideoScreen() {
   const saveBreak = trpc.planner.setStudyBreak.useMutation({ onSuccess: () => { void breakQuery.refetch(); }, onError: failed });
   useEffect(() => { if (!running) return; const id = setInterval(() => setElapsed(value => value + 1), 1000); return () => clearInterval(id); }, [running]);
   useEffect(() => { if (!focusRunning) return; const id = setInterval(() => setFocusLeft(value => Math.max(0, value - 1)), 1000); return () => clearInterval(id); }, [focusRunning]);
-  useEffect(() => { if (focusLeft !== 0 || !focusRunning) return; if (focusPhase === "study") { if (focusId) focusComplete.mutate({ sessionId: focusId }); setFocusPhase("break"); setFocusLeft(15 * 60); } else if (focusPhase === "break") { setFocusPhase("idle"); setFocusRunning(false); } }, [focusLeft, focusRunning, focusPhase, focusId]);
+  useEffect(() => { if (focusLeft !== 0 || !focusRunning) return; if (focusPhase === "study") { if (focusId) focusComplete.mutate({ sessionId: focusId }); setFocusPhase("break"); setFocusLeft(breakDuration * 60); } else if (focusPhase === "break") { setFocusPhase("idle"); setFocusRunning(false); } }, [focusLeft, focusRunning, focusPhase, focusId, breakDuration]);
   async function chooseLocalVideo() {
     try {
       const picked = await DocumentPicker.getDocumentAsync({ type: "video/*", copyToCacheDirectory: true });
@@ -74,7 +81,7 @@ export default function VideoScreen() {
     } catch (cause) { failed(cause); }
   }
   async function startFocusHere() {
-    try { const result = await focusStart.mutateAsync({ plannedMinutes: 45 }); setFocusId(result.id); setFocusLeft(45 * 60); setFocusPhase("study"); setFocusRunning(true); }
+    try { const result = await focusStart.mutateAsync({ plannedMinutes: focusMinutes }); setFocusId(result.id); setFocusLeft(focusMinutes * 60); setFocusPhase("study"); setFocusRunning(true); }
     catch (cause) { failed(cause); }
   }
   async function toggleFocusHere() {
@@ -85,7 +92,7 @@ export default function VideoScreen() {
   useEffect(() => { if (session) { setElapsed(session.activeSeconds); setProgress(session.manualProgress); setRunning(session.phase === "watching"); } else { setElapsed(0); setRunning(false); } }, [session?.id, session?.activeSeconds, session?.phase]);
   const past = history.data ?? [];
   const currentNotes = past.find(item => item.id === session?.id)?.notes ?? [];
-  const breakDuration = breakQuery.data ? Math.max(1, Math.round((breakQuery.data.targetAt - breakQuery.data.startedAt) / 60000)) : 15;
+
   const localError = useMemo(() => url.trim() && !/^https?:\/\/\S+$/i.test(url.trim()) ? "استخدم رابطًا يبدأ بـ http:// أو https://." : "", [url]);
   const visibleSubjects = subjects.filter(item => item.id !== "german" || Boolean(open.data?.some(entry => entry.subject === "german")));
 
@@ -119,7 +126,7 @@ export default function VideoScreen() {
     <Text style={styles.subtitle}>شغّل الدرس، احتفظ بملاحظاته، وسجّل تقدّمك من نفس الشاشة.</Text>
     {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
     <View style={styles.card}><Text style={styles.section}>فيديو من الجهاز</Text><Action label="اختيار ملف فيديو" onPress={() => void chooseLocalVideo()} />{localUri ? <LocalVideo uri={localUri} /> : null}</View>
-    <View style={styles.card}><Text style={styles.section}>مؤقّت المذاكرة والبريك</Text><Text style={styles.time}>{clock(focusLeft)}</Text><Text style={styles.muted}>{focusPhase === "study" ? "مذاكرة" : focusPhase === "break" ? "استراحة 15 دقيقة" : "جاهز للبدء"}</Text>{focusPhase === "idle" ? <Action label="ابدأ 45 دقيقة" disabled={focusStart.isPending} onPress={() => void startFocusHere()} /> : focusPhase === "study" ? <Action label={focusRunning ? "إيقاف مؤقت" : "استكمال"} disabled={focusPause.isPending} onPress={() => void toggleFocusHere()} /> : null}</View>
+    <View style={styles.card}><Text style={styles.section}>مؤقّت المذاكرة والبريك</Text><Text style={styles.time}>{clock(focusLeft)}</Text><Text style={styles.muted}>{focusPhase === "study" ? "مذاكرة" : focusPhase === "break" ? "استراحة 15 دقيقة" : "جاهز للبدء"}</Text>{focusPhase === "idle" ? <Action label={`ابدأ ${focusMinutes} دقيقة`} disabled={focusStart.isPending || !!session} onPress={() => void startFocusHere()} /> : focusPhase === "study" ? <Action label={focusRunning ? "إيقاف مؤقت" : "استكمال"} disabled={focusPause.isPending} onPress={() => void toggleFocusHere()} /> : null}</View>
     <View style={styles.card}><Text style={styles.section}>جلسات المواد</Text><View style={styles.choices}>{visibleSubjects.map(item => (
         <Action key={item.id} label={item.label} selected={item.id === subject} onPress={() => setSubject(item.id)} />
       ))}</View></View>
