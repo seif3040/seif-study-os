@@ -34,7 +34,7 @@ export default function SearchScreen() {
 let styles = buildStyles();
 let stylesTheme: "light" | "dark" = "light";
 function buildStyles() { return StyleSheet.create({
-  content: { padding: 20, paddingBottom: 45, gap: 12 }, back: { color: colors.primary, textAlign: "right", fontWeight: "800" }, title: { color: colors.foreground, fontSize: 28, fontWeight: "900", textAlign: "right", marginTop: 14 },
-  input: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 13, padding: 14, color: colors.foreground, textAlign: "right" }, hint: { color: colors.muted, textAlign: "center", padding: 20 }, error: { color: colors.error, textAlign: "right", padding: 15 },
-  group: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 15, overflow: "hidden" }, section: { color: colors.foreground, textAlign: "right", fontWeight: "900", fontSize: 17, padding: 14 }, result: { borderTopWidth: 1, borderTopColor: colors.border, padding: 14 }, resultTitle: { color: colors.foreground, textAlign: "right", fontWeight: "800" }, detail: { color: colors.muted, textAlign: "right", marginTop: 4 },
+  content: { padding: 20, paddingBottom: 45, gap: 12 }, back: { color: colors.primary, textAlign: "right", fontWeight: "800" }, title: { color: colors.foreground, fontSize: 34, fontWeight: "900", textAlign: "right", marginTop: 14 },
+  input: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 21, padding: 14, color: colors.foreground, textAlign: "right" }, hint: { color: colors.muted, textAlign: "center", padding: 20 }, error: { color: colors.error, textAlign: "right", padding: 15 },
+  group: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 21, overflow: "hidden" }, section: { color: colors.foreground, textAlign: "right", fontWeight: "900", fontSize: 17, padding: 14 }, result: { borderTopWidth: 1, borderTopColor: colors.border, padding: 14 }, resultTitle: { color: colors.foreground, textAlign: "right", fontWeight: "800" }, detail: { color: colors.muted, textAlign: "right", marginTop: 4 },
 }); }

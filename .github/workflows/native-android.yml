@@ -1,14 +1,14 @@
 name: Native Android candidate
 on:
   push:
-    branches: [codex/mobile-page-parity-2026-12-02]
+    branches: [codex/one-ui-redesign]
     paths: ['mobile/**', '.github/workflows/native-android.yml']
   workflow_dispatch:
 permissions:
   contents: write
 concurrency:
   group: seif-native-candidate
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-24.04

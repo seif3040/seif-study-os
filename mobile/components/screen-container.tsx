@@ -14,6 +14,6 @@ export function ScreenContainer({ children, style, ...props }: PropsWithChildren
 }
 
 const styles = StyleSheet.create({
-  outer: { flex: 1, backgroundColor: "#f6fbfa" },
+  outer: { flex: 1, backgroundColor: "#f7f8fa" },
   safe: { flex: 1 },
 });
