@@ -9,7 +9,7 @@ const config: ExpoConfig = {
   scheme: "seifstudy",
   android: {
     package: "com.seifstudy.os",
-    versionCode: 10016,
+    versionCode: 10017,
     adaptiveIcon: {
       backgroundColor: "#3568d4",
     },

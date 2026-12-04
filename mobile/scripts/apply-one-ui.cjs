@@ -13,7 +13,9 @@ function visit(dir) {
       .replace(/(\bhero:\s*\{[^}\n]*?backgroundColor:\s*)colors\.primary\b/g, "$1colors.primarySoft")
       .replace(/(\bheroDate:\s*\{[^}\n]*?color:\s*)["']#[a-fA-F0-9]{6}["']/g, "$1colors.muted")
       .replace(/(\bheroTitle:\s*\{[^}\n]*?color:\s*)["']#fff(?:fff)?["']/g, "$1colors.foreground")
-      .replace(/(\bheroHint:\s*\{[^}\n]*?color:\s*)["']#fff(?:fff)?["']/g, "$1colors.muted");
+      .replace(/(\bheroHint:\s*\{[^}\n]*?color:\s*)["']#fff(?:fff)?["']/g, "$1colors.muted")
+      .replace(/(\bheroLabel:\s*\{[^}\n]*?color:\s*)["']#[a-fA-F0-9]{6}["']/g, "$1colors.primary")
+      .replace(/(\bheroValue:\s*\{[^}\n]*?color:\s*)["']#fff(?:fff)?["']/g, "$1colors.foreground");
     if (updated !== source) { fs.writeFileSync(file, updated); process.stdout.write(`${path.relative(root, file)}\n`); }
   }
 }

@@ -19,6 +19,7 @@ const sections = [
     { title: "المكتبة والواجبات", detail: "كتب ودروس وأخطاء", icon: "library-outline", route: "/study-library" },
     { title: "الامتحانات", detail: "تحضير ونتائج وفلاش كاردز", icon: "school-outline", route: "/exams-flashcards" },
     { title: "التقييمات", detail: "تقييمات المنهج", icon: "clipboard-outline", route: "/assessments" },
+    { title: "Study Hub", detail: "ملخص كل مساحات مذاكرتك", icon: "albums-outline", route: "/study-hub" },
     { title: "Notebook AI", detail: "ملفاتك وشرح من المصدر", icon: "document-text-outline", route: "/notebooks" },
     { title: "مصادر الدروس", detail: "المدرسون والمنصات", icon: "bookmark-outline", route: "/lesson-sources" },
     { title: "التركيز", detail: "جلسة دراسة واستراحة", icon: "timer-outline", route: "/(tabs)/focus" },
