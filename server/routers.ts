@@ -425,7 +425,9 @@ export const appRouter = router({
           responseFormat: { type: "json_object" },
           maxTokens: 4000,
         });
-        const value = JSON.parse(result.choices[0]?.message?.content ?? "");
+        const extractedContent = result.choices[0]?.message?.content;
+        if (typeof extractedContent !== "string") throw new Error("No text");
+        const value = JSON.parse(extractedContent);
         return z.object({ rows: z.array(z.object({
           title: z.string().max(200), subject: z.string().max(200), day: z.string().max(30),
           correct: z.string().max(16), total: z.string().max(16),

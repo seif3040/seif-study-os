@@ -8,7 +8,8 @@ const config: ExpoConfig = {
   userInterfaceStyle: "automatic",
   scheme: "seifstudy",
   android: {
-    package: "com.seif.studyos",
+    package: "com.seifstudy.os",
+    versionCode: 10015,
     adaptiveIcon: {
       backgroundColor: "#0f766e",
     },
