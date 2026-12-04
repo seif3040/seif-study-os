@@ -1,40 +1,71 @@
-import { useAppTheme } from "@/lib/app-theme";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { ScreenContainer } from "@/components/screen-container";
+import { PageHeading, StudyCard } from "@/components/one-ui";
 import { colors } from "@/constants/theme";
+import { useAppTheme } from "@/lib/app-theme";
 import { useMobileAuth } from "@/hooks/use-mobile-auth";
 
-const items = [
-  { title: "النهارده", detail: "المهام والمراجعات والامتحان القادم", route: "/today" },
-  { title: "بحث", detail: "ابحث في المواد والدروس والمهام", route: "/search" },
-  { title: "خطة المذاكرة", detail: "المواد والفصول وتقدم الدروس", route: "/plan" },
-  { title: "العادات والأهداف", detail: "إكمال العادة ورفع تقدم الهدف", route: "/habits-goals" },
-  { title: "الامتحانات والفلاش كاردز", detail: "اختبارات ومراجعة الكروت", route: "/exams-flashcards" },
-  { title: "القرآن الكريم", detail: "اختر السورة والقارئ واستمع للتلاوة", route: "/quran" },
-  { title: "الإعدادات", detail: "إعدادات الحساب والتطبيق", route: "/settings" },
-  { title: "مصادر الدروس", detail: "المدرسون والمنصات وخطة كل مادة", route: "/lesson-sources" },
-  { title: "سجل Coins", detail: "الرصيد والمعاملات", route: "/coins" },
-  { title: "المتراكم", detail: "دروس متأخرة وخطة وقت المذاكرة", route: "/backlog" },
-  { title: "مكتبة المذاكرة", detail: "الكتب والواجبات والأخطاء والمراجعة", route: "/study-library" },
-  { title: "التقييمات", detail: "تقييمات الترم الأول حسب المادة والوحدة", route: "/assessments" },
-  { title: "Notebook AI", detail: "ملفات وملاحظات وأسئلة من المصدر", route: "/notebooks" },
-  { title: "التحليلات", detail: "أرقام مذاكرتك ومتوسطاتك", route: "/insights" },
-  { title: "المكافآت", detail: "اشتري من رصيد Coins", route: "/rewards" },
-  { title: "الإنجازات", detail: "شارات ونسب التقدم", route: "/achievements" },
-  { title: "التقويم", detail: "الأحداث والمهام القادمة", route: "/calendar" },
-  { title: "Study Hub", detail: "ملخص موحد لكل مساحاتك", route: "/study-hub" },
-  { title: "سيفي المساعد", detail: "محادثات وأوامر بالمصري", route: "/assistant" },
-  { title: "فيديو المذاكرة", detail: "جلسات 45/15 وملاحظات", route: "/video" },
-];
+const sections = [
+  { label: "التخطيط والتنظيم", items: [
+    { title: "البحث", detail: "دروس ومهام وامتحانات", icon: "search-outline", route: "/search" },
+    { title: "التقويم", detail: "مواعيد الحصص والمراجعات", icon: "calendar-outline", route: "/calendar" },
+    { title: "المتراكم", detail: "وزّع الدروس على وقتك", icon: "layers-outline", route: "/backlog" },
+    { title: "المهام", detail: "تابع اللي خلصته", icon: "checkmark-circle-outline", route: "/(tabs)/tasks" },
+    { title: "العادات والأهداف", detail: "تابع تقدمك اليومي", icon: "flag-outline", route: "/habits-goals" },
+  ] },
+  { label: "المذاكرة والاختبارات", items: [
+    { title: "المكتبة والواجبات", detail: "كتب ودروس وأخطاء", icon: "library-outline", route: "/study-library" },
+    { title: "الامتحانات", detail: "تحضير ونتائج وفلاش كاردز", icon: "school-outline", route: "/exams-flashcards" },
+    { title: "التقييمات", detail: "تقييمات المنهج", icon: "clipboard-outline", route: "/assessments" },
+    { title: "Notebook AI", detail: "ملفاتك وشرح من المصدر", icon: "document-text-outline", route: "/notebooks" },
+    { title: "مصادر الدروس", detail: "المدرسون والمنصات", icon: "bookmark-outline", route: "/lesson-sources" },
+    { title: "التركيز", detail: "جلسة دراسة واستراحة", icon: "timer-outline", route: "/(tabs)/focus" },
+  ] },
+  { label: "إنجازك وحسابك", items: [
+    { title: "الإحصائيات", detail: "تقدمك بالأرقام", icon: "stats-chart-outline", route: "/insights" },
+    { title: "الإنجازات", detail: "الشارات والأهداف", icon: "ribbon-outline", route: "/achievements" },
+    { title: "Coins والمكافآت", detail: "رصيدك والمكافآت", icon: "gift-outline", route: "/rewards" },
+    { title: "سجل Coins", detail: "كل معاملات الرصيد", icon: "wallet-outline", route: "/coins" },
+    { title: "القرآن الكريم", detail: "استماع وترجمة", icon: "book-outline", route: "/quran" },
+    { title: "سيفي المساعد", detail: "محادثة ومساعدة", icon: "chatbubbles-outline", route: "/assistant" },
+    { title: "الإعدادات", detail: "المظهر والحساب والنسخ", icon: "settings-outline", route: "/settings" },
+  ] },
+] as const;
+
 export default function MoreScreen() {
-  const { theme } = useAppTheme();
-  if (stylesTheme !== theme) { styles = buildStyles(); stylesTheme = theme; }
+  useAppTheme();
   const { signOut } = useMobileAuth();
-  return <ScreenContainer><ScrollView contentContainerStyle={styles.content}><Text style={styles.title}>كل أدواتك</Text><Text style={styles.subtitle}>النسخة Native هتكبر معاك وتفضل على نفس بيانات الويب.</Text>{items.map(item => <Pressable key={item.route} onPress={() => router.push(item.route as never)} style={({ pressed }) => [styles.item, pressed && styles.pressed]}><View><Text style={styles.itemTitle}>{item.title}</Text><Text style={styles.itemDetail}>{item.detail}</Text></View><Text style={styles.arrow}>‹</Text></Pressable>)}<Pressable onPress={async () => { await signOut(); router.replace("/login"); }} style={styles.logout}><Text style={styles.logoutText}>تسجيل الخروج</Text></Pressable><Text style={styles.version}>Seif Study OS Mobile · v1 foundation</Text></ScrollView></ScreenContainer>;
+  return <ScreenContainer><ScrollView contentContainerStyle={styles.content}>
+    <PageHeading overline="SEIF STUDY" title="كل أدواتك" subtitle="كل مساحة للمذاكرة، مرتبة عشان توصل لها بسهولة" />
+    {sections.map(section => <View key={section.label} style={styles.group}>
+      <Text style={[styles.section, { color: colors.foreground }]}>{section.label}</Text>
+      <StudyCard style={{ paddingVertical: 4, paddingHorizontal: 16 }}>
+        {section.items.map((item, index) => <Pressable key={item.route} accessibilityRole="button"
+          onPress={() => router.push(item.route as never)} style={({ pressed }) => [styles.row, index > 0 && { borderTopWidth: 1, borderTopColor: colors.border }, pressed && { opacity: 0.55 }]}>
+          <View style={[styles.iconBox, { backgroundColor: colors.primarySoft }]}><Ionicons name={item.icon} size={21} color={colors.primary} /></View>
+          <View style={styles.copy}><Text style={[styles.itemTitle, { color: colors.foreground }]}>{item.title}</Text>
+            <Text style={[styles.detail, { color: colors.muted }]}>{item.detail}</Text></View>
+          <Ionicons name="chevron-back" size={18} color={colors.muted} />
+        </Pressable>)}
+      </StudyCard>
+    </View>)}
+    <Pressable accessibilityRole="button" onPress={async () => { await signOut(); router.replace("/login"); }} style={styles.logout}>
+      <Text style={[styles.logoutText, { color: colors.error }]}>تسجيل الخروج</Text>
+    </Pressable>
+  </ScrollView></ScreenContainer>;
 }
 
-let styles = buildStyles();
-let stylesTheme: "light" | "dark" = "light";
-function buildStyles() { return StyleSheet.create({ content: { padding: 20 }, title: { color: colors.foreground, fontSize: 29, fontWeight: "900", textAlign: "right" }, subtitle: { color: colors.muted, textAlign: "right", lineHeight: 22, marginTop: 6, marginBottom: 20 }, item: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: 17, padding: 17, marginBottom: 10, flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between" }, itemTitle: { color: colors.foreground, textAlign: "right", fontWeight: "900", fontSize: 16 }, itemDetail: { color: colors.muted, textAlign: "right", marginTop: 5 }, arrow: { color: colors.primary, fontSize: 28 }, pressed: { opacity: 0.75 }, logout: { borderColor: colors.error, borderWidth: 1, borderRadius: 14, padding: 14, alignItems: "center", marginTop: 15 }, logoutText: { color: colors.error, fontWeight: "900" }, version: { textAlign: "center", color: colors.muted, fontSize: 12, marginTop: 30 },
-}); }
+const styles = StyleSheet.create({
+  content: { paddingHorizontal: 20, paddingBottom: 36 },
+  group: { marginBottom: 22, gap: 10 },
+  section: { fontSize: 19, fontWeight: "900", textAlign: "right", marginRight: 4 },
+  row: { flexDirection: "row-reverse", alignItems: "center", minHeight: 72, gap: 12 },
+  iconBox: { width: 42, height: 42, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  copy: { flex: 1, alignItems: "flex-end", gap: 3 },
+  itemTitle: { fontSize: 15, fontWeight: "800", textAlign: "right" },
+  detail: { fontSize: 12, textAlign: "right" },
+  logout: { padding: 16, alignItems: "center" },
+  logoutText: { fontWeight: "800" },
+});

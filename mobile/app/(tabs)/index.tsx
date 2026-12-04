@@ -5,6 +5,7 @@ import { router } from "expo-router";
 import { ScreenContainer } from "@/components/screen-container";
 import { colors } from "@/constants/theme";
 import { trpc } from "@/lib/trpc";
+import { PageHeading } from "@/components/one-ui";
 
 const cairoDay = (date: Date) => {
   const parts = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(date).map(part => [part.type, part.value]));
@@ -30,6 +31,7 @@ export default function WelcomeScreen() {
   }, { minutes: 0, lessons: 0, tasks: 0, sessions: 0 });
 
   return <ScreenContainer><ScrollView contentContainerStyle={styles.content}>
+    <PageHeading overline="SEIF STUDY" title="رحلة مذاكرتك" subtitle="كل خطوة النهارده بتقرّبك لهدفك" />
     <View style={styles.hero}>
       <Text style={styles.heroDate}>{new Intl.DateTimeFormat("ar-EG", { timeZone: "Africa/Cairo", dateStyle: "full" }).format(now)}</Text>
       <Text style={styles.heroTitle}>{morning ? "صباح الخير يا سيف" : "مساء الخير يا سيف"}</Text>
@@ -66,7 +68,7 @@ function Action({ label, onPress, primary }: { label: string; onPress: () => voi
 let styles = buildStyles();
 let stylesTheme: "light" | "dark" = "light";
 function buildStyles() { return StyleSheet.create({
-  content: { padding: 20, paddingBottom: 50, gap: 12 }, hero: { backgroundColor: colors.primary, borderRadius: 24, padding: 24, gap: 12 }, heroDate: { color: "#d5fff6", textAlign: "right" }, heroTitle: { color: "#fff", fontSize: 27, fontWeight: "900", textAlign: "right" }, heroHint: { color: "#fff", textAlign: "right" },
-  section: { color: colors.foreground, fontSize: 19, fontWeight: "900", textAlign: "right", marginTop: 12 }, grid: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 8 }, metric: { width: "48%", flexGrow: 1, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, borderRadius: 14, padding: 14 }, metricLabel: { color: colors.muted, textAlign: "right" }, metricValue: { color: colors.primary, textAlign: "right", fontWeight: "900", fontSize: 19, marginTop: 5 },
-  day: { borderBottomWidth: 1, borderBottomColor: colors.border, paddingVertical: 9 }, dayTitle: { color: colors.foreground, textAlign: "right", fontWeight: "800" }, dayValue: { color: colors.muted, textAlign: "right", marginTop: 4 }, links: { gap: 8 }, action: { backgroundColor: colors.primarySoft, borderRadius: 12, padding: 14, alignItems: "center" }, actionText: { color: colors.primary, fontWeight: "800" }, primary: { backgroundColor: "#fff" }, primaryText: { color: colors.primary },
+  content: { padding: 20, paddingBottom: 50, gap: 12 }, hero: { backgroundColor: colors.primarySoft, borderRadius: 26, padding: 24, gap: 12 }, heroDate: { color: colors.muted, textAlign: "right" }, heroTitle: { color: colors.foreground, fontSize: 25, fontWeight: "900", textAlign: "right" }, heroHint: { color: colors.muted, textAlign: "right" },
+  section: { color: colors.foreground, fontSize: 19, fontWeight: "900", textAlign: "right", marginTop: 12 }, grid: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 8 }, metric: { width: "48%", flexGrow: 1, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, borderRadius: 21, padding: 14 }, metricLabel: { color: colors.muted, textAlign: "right" }, metricValue: { color: colors.primary, textAlign: "right", fontWeight: "900", fontSize: 19, marginTop: 5 },
+  day: { borderBottomWidth: 1, borderBottomColor: colors.border, paddingVertical: 9 }, dayTitle: { color: colors.foreground, textAlign: "right", fontWeight: "800" }, dayValue: { color: colors.muted, textAlign: "right", marginTop: 4 }, links: { gap: 8 }, action: { backgroundColor: colors.surface, borderRadius: 21, padding: 14, alignItems: "center" }, actionText: { color: colors.primary, fontWeight: "800" }, primary: { backgroundColor: colors.primary }, primaryText: { color: colors.buttonForeground },
 }); }

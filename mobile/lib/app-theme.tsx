@@ -5,8 +5,8 @@ import { colors } from "@/constants/theme";
 
 export type ThemeMode = "system" | "light" | "dark";
 const KEY = "seif-study-appearance-v1";
-const light = { primary: "#0f766e", primarySoft: "#d9f5ef", background: "#f6fbfa", surface: "#ffffff", foreground: "#13201f", muted: "#60716e", border: "#d7e8e4", success: "#15803d", warning: "#b45309", error: "#be123c" };
-const dark = { primary: "#5eead4", primarySoft: "#164b48", background: "#071815", surface: "#132923", foreground: "#edfdf6", muted: "#aec7be", border: "#2d5349", success: "#86efac", warning: "#fbbf24", error: "#fda4af" };
+const light = { primary: "#3568d4", primarySoft: "#eaf1ff", background: "#f7f8fa", surface: "#ffffff", foreground: "#191b20", muted: "#656a74", border: "#e8ebf0", buttonForeground: "#ffffff", success: "#19835b", warning: "#a96316", error: "#bd294b" };
+const dark = { primary: "#91b5ff", primarySoft: "#26385b", background: "#101217", surface: "#1c1f27", foreground: "#f2f3f7", muted: "#aeb3bf", border: "#30343e", buttonForeground: "#101217", success: "#73d4a1", warning: "#f2bd71", error: "#ff8ea4" };
 type ThemeValue = { mode: ThemeMode; theme: "light" | "dark"; setMode: (mode: ThemeMode) => void };
 const Context = createContext<ThemeValue | null>(null);
 

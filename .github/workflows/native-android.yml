@@ -1,7 +1,7 @@
 name: Native Android candidate
 on:
   push:
-    branches: [codex/mobile-page-parity-2026-12-02]
+    branches: [codex/one-ui-redesign]
     paths: ['mobile/**', '.github/workflows/native-android.yml']
   workflow_dispatch:
 permissions:
