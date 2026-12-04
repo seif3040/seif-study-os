@@ -27,12 +27,13 @@ export default function StudyLibraryScreen() {
   const [revealed, setRevealed] = useState<string | null>(null);
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState("");
+  const [editingMistake, setEditingMistake] = useState<string | null>(null);
   const [error, setError] = useState("");
   const planner = trpc.planner.list.useQuery();
   const plan = trpc.studyPlan.list.useQuery();
   const utils = trpc.useUtils();
   const save = trpc.planner.saveStudyResource.useMutation({
-    onSuccess: async () => { setError(""); setBookTitle(""); setHomeworkPrompt(""); setPages(""); setPlatform(""); setOnlineUrl(""); setQuestion(""); setAnswer(""); await utils.planner.list.invalidate(); },
+    onSuccess: async () => { setError(""); setBookTitle(""); setHomeworkPrompt(""); setPages(""); setPlatform(""); setOnlineUrl(""); setQuestion(""); setAnswer(""); setEditingMistake(null); await utils.planner.list.invalidate(); },
     onError: cause => setError(cause.message),
   });
   const finishYear = trpc.planner.finishYearReview.useMutation({
@@ -85,12 +86,13 @@ export default function StudyLibraryScreen() {
         <View style={styles.choices}>{subjects.map(([id, title]) => <Action key={id} label={title} selected={subjectId === id} onPress={() => setSubjectId(id)} />)}</View>
         <TextInput value={question} onChangeText={setQuestion} maxLength={1500} multiline placeholder="اكتب السؤال" placeholderTextColor={colors.muted} style={styles.input} />
         <TextInput value={answer} onChangeText={setAnswer} maxLength={1200} multiline placeholder="الإجابة الصحيحة" placeholderTextColor={colors.muted} style={styles.input} />
-        <Action label="حفظ السؤال" disabled={!subjectId || !question.trim() || save.isPending} onPress={() => subjectId && save.mutate({ type: "mistake", item: { id: localUuid(), subjectId, question: question.trim(), answer: answer.trim(), kind: "essay", options: [] } })} />
+        <Action label={editingMistake ? "حفظ تعديل السؤال" : "حفظ السؤال"} disabled={!subjectId || !question.trim() || save.isPending} onPress={() => { if (!subjectId) return; const previous = resources?.mistakes.find(item => item.id === editingMistake); save.mutate({ type: "mistake", item: { id: editingMistake ?? localUuid(), subjectId, question: question.trim(), answer: answer.trim(), kind: previous?.kind ?? "essay", options: previous?.options ?? [], ...(previous?.lessonId ? { lessonId: previous.lessonId } : {}) } }); }} />
+        {editingMistake ? <Action label="إلغاء التعديل" onPress={() => { setEditingMistake(null); setQuestion(""); setAnswer(""); }} /> : null}
         {!resources?.mistakes.length ? <Text style={styles.empty}>لسه مفيش أسئلة.</Text> : resources.mistakes.map(item => <View key={item.id} style={styles.card}>
           <Text style={styles.cardTitle}>{item.question}</Text><Text style={styles.muted}>{subjects.find(([id]) => id === item.subjectId)?.[1] ?? "مادة"} · سلسلة {item.streak}</Text>
           <Action label={revealed === item.id ? "إخفاء الإجابة" : "إظهار الإجابة"} onPress={() => setRevealed(revealed === item.id ? null : item.id)} />
           {revealed === item.id && item.answer ? <Text style={styles.muted}>الإجابة: {item.answer}</Text> : null}
-          <View style={styles.choices}><Action label="صح" disabled={save.isPending} onPress={() => save.mutate({ type: "check", id: item.id, correct: true })} /><Action label="غلط" disabled={save.isPending} onPress={() => save.mutate({ type: "check", id: item.id, correct: false })} /><Action label="حذف" disabled={save.isPending} onPress={() => Alert.alert("حذف السؤال؟", item.question, [{ text: "إلغاء", style: "cancel" }, { text: "حذف", style: "destructive", onPress: () => save.mutate({ type: "deleteMistake", id: item.id }) }])} /></View>
+          <View style={styles.choices}><Action label="تعديل" onPress={() => { setEditingMistake(item.id); setSubjectId(item.subjectId); setQuestion(item.question); setAnswer(item.answer); }} /><Action label="صح" disabled={save.isPending} onPress={() => save.mutate({ type: "check", id: item.id, correct: true })} /><Action label="غلط" disabled={save.isPending} onPress={() => save.mutate({ type: "check", id: item.id, correct: false })} /><Action label="حذف" disabled={save.isPending} onPress={() => Alert.alert("حذف السؤال؟", item.question, [{ text: "إلغاء", style: "cancel" }, { text: "حذف", style: "destructive", onPress: () => save.mutate({ type: "deleteMistake", id: item.id }) }])} /></View>
         </View>)}
       </> : <YearReviews rows={rows} completed={planner.data?.completedYearReviews ?? []} pending={finishYear.isPending} onFinish={(subjectId, day) => finishYear.mutate({ subjectId, day })} />}
     </>}
