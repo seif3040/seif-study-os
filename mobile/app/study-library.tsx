@@ -20,6 +20,8 @@ export default function StudyLibraryScreen() {
   const [subjectId, setSubjectId] = useState<number | null>(null);
   const [lessonId, setLessonId] = useState<number | null>(null);
   const [bookTitle, setBookTitle] = useState("");
+  const [editingBook, setEditingBook] = useState<string | null>(null);
+  const [bookThrough, setBookThrough] = useState<number | null>(null);
   const [homeworkPrompt, setHomeworkPrompt] = useState("");
   const [editingHomework, setEditingHomework] = useState<string | null>(null);
   const [bookId, setBookId] = useState<string | null>(null);
@@ -35,7 +37,7 @@ export default function StudyLibraryScreen() {
   const plan = trpc.studyPlan.list.useQuery();
   const utils = trpc.useUtils();
   const save = trpc.planner.saveStudyResource.useMutation({
-    onSuccess: async () => { setError(""); setBookTitle(""); setHomeworkPrompt(""); setEditingHomework(null); setBookId(null); setPages(""); setPlatform(""); setOnlineUrl(""); setQuestion(""); setAnswer(""); setEditingMistake(null); await utils.planner.list.invalidate(); },
+    onSuccess: async () => { setError(""); setBookTitle(""); setEditingBook(null); setBookThrough(null); setHomeworkPrompt(""); setEditingHomework(null); setBookId(null); setPages(""); setPlatform(""); setOnlineUrl(""); setQuestion(""); setAnswer(""); setEditingMistake(null); await utils.planner.list.invalidate(); },
     onError: cause => setError(cause.message),
   });
   const finishYear = trpc.planner.finishYearReview.useMutation({
@@ -56,17 +58,21 @@ export default function StudyLibraryScreen() {
     {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
     {planner.isLoading || plan.isLoading ? <ActivityIndicator color={colors.primary} /> : planner.isError || plan.isError ? <Action label="إعادة تحميل المكتبة" onPress={() => { planner.refetch(); plan.refetch(); }} /> : <>
       {section === "books" ? <>
-        <Text style={styles.section}>كتاب جديد</Text>
+        <Text style={styles.section}>{editingBook ? "تعديل الكتاب" : "كتاب جديد"}</Text>
         <View style={styles.choices}>{subjects.map(([id, title]) => <Action key={id} label={title} selected={subjectId === id} onPress={() => setSubjectId(id)} />)}</View>
         <TextInput value={bookTitle} onChangeText={setBookTitle} maxLength={180} placeholder="اسم الكتاب" placeholderTextColor={colors.muted} style={styles.input} />
-        <Action label="إضافة الكتاب" disabled={!subjectId || !bookTitle.trim() || save.isPending} onPress={() => subjectId && save.mutate({ type: "book", item: { id: localUuid(), title: bookTitle.trim(), subjectId, through: null, backlog: [] } })} />
+        {editingBook && subjectId ? <><Text style={styles.muted}>آخر درس وصلت له في الكتاب</Text><View style={styles.choices}><Action label="لسه مبدأتش" selected={bookThrough === null} onPress={() => setBookThrough(null)} />{rows.filter(row => row.subject.id === subjectId && row.lesson).map(row => <Action key={row.lesson!.id} label={row.lesson!.title} selected={bookThrough === row.lesson!.id} onPress={() => setBookThrough(row.lesson!.id)} />)}</View></> : null}
+        <Action label={editingBook ? "حفظ تعديل الكتاب" : "إضافة الكتاب"} disabled={!subjectId || !bookTitle.trim() || save.isPending} onPress={() => { if (!subjectId) return; const previous = books.find(book => book.id === editingBook); save.mutate({ type: "book", item: { id: editingBook ?? localUuid(), title: bookTitle.trim(), subjectId, through: editingBook ? bookThrough : null, backlog: previous?.backlog ?? [], ...(previous?.backlogMode ? { backlogMode: previous.backlogMode } : {}), ...(previous?.branchThrough ? { branchThrough: previous.branchThrough } : {}) } }); }} />
+        {editingBook ? <Action label="إلغاء تعديل الكتاب" onPress={() => { setEditingBook(null); setBookTitle(""); setBookThrough(null); }} /> : null}
         <Text style={styles.section}>كتبي</Text>
         {books.filter(book => !subjectId || book.subjectId === subjectId).map(book => <View key={book.id + "-progress"} style={styles.card}>
           <Text style={styles.cardTitle}>{book.title} · تقدم الكتاب</Text>
+          <Text style={styles.muted}>آخر درس وصلت له: {rows.find(row => row.lesson?.id === book.through)?.lesson?.title ?? "لسه مبدأتش"}</Text>
+          <Action label="تعديل الكتاب" onPress={() => { setEditingBook(book.id); setSubjectId(book.subjectId); setBookTitle(book.title); setBookThrough(book.through); }} />
           <Text style={styles.muted}>الدروس المحلولة: {book.solvedLessonIds?.length ?? 0} / {rows.filter(row => row.subject.id === book.subjectId && row.lesson).length}</Text>
           {rows.filter(row => row.subject.id === book.subjectId && row.lesson).map(row => <View key={row.lesson!.id} style={styles.choices}><Text style={styles.muted}>{row.chapter?.title} · {row.lesson!.title}</Text><Action label={book.solvedLessonIds?.includes(row.lesson!.id) ? "تم الحل" : "تحديد كمحلول"} disabled={save.isPending || book.solvedLessonIds?.includes(row.lesson!.id)} onPress={() => save.mutate({ type: "solveBookLesson", id: book.id, lessonId: row.lesson!.id })} /></View>)}
         </View>)}
-        {!books.length ? <Text style={styles.empty}>لسه مفيش كتب.</Text> : books.map(book => <View key={book.id} style={styles.card}><Text style={styles.cardTitle}>{book.title}</Text><Text style={styles.muted}>{subjects.find(([id]) => id === book.subjectId)?.[1] ?? "مادة"} · {book.solvedLessonIds?.length ?? 0} دروس محلولة</Text></View>)}
+        {!books.length ? <Text style={styles.empty}>لسه مفيش كتب.</Text> : null}
       </> : section === "homework" ? <>
         <Text style={styles.section}>واجبات الدروس</Text>
         <View style={styles.choices}>{subjects.map(([id, title]) => <Action key={id} label={title} selected={subjectId === id} onPress={() => { setSubjectId(id); setLessonId(null); }} />)}</View>
