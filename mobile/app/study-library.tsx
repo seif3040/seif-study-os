@@ -21,6 +21,8 @@ export default function StudyLibraryScreen() {
   const [lessonId, setLessonId] = useState<number | null>(null);
   const [bookTitle, setBookTitle] = useState("");
   const [homeworkPrompt, setHomeworkPrompt] = useState("");
+  const [editingHomework, setEditingHomework] = useState<string | null>(null);
+  const [bookId, setBookId] = useState<string | null>(null);
   const [pages, setPages] = useState("");
   const [platform, setPlatform] = useState("");
   const [onlineUrl, setOnlineUrl] = useState("");
@@ -33,7 +35,7 @@ export default function StudyLibraryScreen() {
   const plan = trpc.studyPlan.list.useQuery();
   const utils = trpc.useUtils();
   const save = trpc.planner.saveStudyResource.useMutation({
-    onSuccess: async () => { setError(""); setBookTitle(""); setHomeworkPrompt(""); setPages(""); setPlatform(""); setOnlineUrl(""); setQuestion(""); setAnswer(""); setEditingMistake(null); await utils.planner.list.invalidate(); },
+    onSuccess: async () => { setError(""); setBookTitle(""); setHomeworkPrompt(""); setEditingHomework(null); setBookId(null); setPages(""); setPlatform(""); setOnlineUrl(""); setQuestion(""); setAnswer(""); setEditingMistake(null); await utils.planner.list.invalidate(); },
     onError: cause => setError(cause.message),
   });
   const finishYear = trpc.planner.finishYearReview.useMutation({
@@ -45,7 +47,7 @@ export default function StudyLibraryScreen() {
   const subjects = [...new Map(rows.map(row => [row.subject.id, row.subject.title])).entries()];
   const lessons = rows.filter(row => row.lesson && (!subjectId || row.subject.id === subjectId));
   const books = resources?.books ?? [];
-  const selectedBook = books.find(book => book.subjectId === subjectId);
+  const selectedBook = books.find(book => book.id === bookId) ?? books.find(book => book.subjectId === subjectId);
 
   return <ScreenContainer><ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
     <Pressable onPress={() => router.back()}><Text style={styles.back}>رجوع</Text></Pressable>
@@ -71,15 +73,17 @@ export default function StudyLibraryScreen() {
         <View style={styles.choices}>{lessons.map(row => <Action key={row.lesson!.id} label={row.lesson!.title} selected={lessonId === row.lesson!.id} onPress={() => setLessonId(row.lesson!.id)} />)}</View>
         <TextInput value={homeworkPrompt} onChangeText={setHomeworkPrompt} maxLength={900} placeholder="تفاصيل الواجب" placeholderTextColor={colors.muted} style={styles.input} />
         <TextInput value={pages} onChangeText={setPages} maxLength={120} placeholder="الصفحات المطلوبة" placeholderTextColor={colors.muted} style={styles.input} />
-        <Action label="إضافة واجب الكتاب" disabled={!lessonId || !selectedBook || !pages.trim() || save.isPending} onPress={() => lessonId && selectedBook && save.mutate({ type: "homework", item: { id: localUuid(), kind: "book", lessonId, bookId: selectedBook.id, pages: pages.trim(), prompt: homeworkPrompt.trim() } })} />
+        <Action label={editingHomework ? "حفظ تعديل الواجب" : "إضافة واجب الكتاب"} disabled={!lessonId || !selectedBook || !pages.trim() || save.isPending} onPress={() => lessonId && selectedBook && save.mutate({ type: "homework", item: { id: editingHomework ?? localUuid(), kind: "book", lessonId, bookId: selectedBook.id, pages: pages.trim(), prompt: homeworkPrompt.trim() } })} />
         <Text style={styles.section}>واجبات أونلاين</Text>
         <TextInput value={platform} onChangeText={setPlatform} maxLength={180} placeholder="اسم المنصة" placeholderTextColor={colors.muted} style={styles.input} />
         <TextInput value={onlineUrl} onChangeText={setOnlineUrl} maxLength={2000} autoCapitalize="none" keyboardType="url" placeholder="https://..." placeholderTextColor={colors.muted} style={styles.input} />
-        <Action label="حفظ الواجب الإلكتروني" disabled={!lessonId || !platform.trim() || !/^https?:\/\/[^\s]+$/i.test(onlineUrl.trim()) || save.isPending} onPress={() => lessonId && save.mutate({ type: "homework", item: { id: localUuid(), kind: "online", lessonId, platform: platform.trim(), url: onlineUrl.trim(), prompt: homeworkPrompt.trim() } })} />
+        <Action label={editingHomework ? "حفظ تعديل الواجب" : "حفظ الواجب الإلكتروني"} disabled={!lessonId || !platform.trim() || !/^https?:\/\/[^\s]+$/i.test(onlineUrl.trim()) || save.isPending} onPress={() => lessonId && save.mutate({ type: "homework", item: { id: editingHomework ?? localUuid(), kind: "online", lessonId, platform: platform.trim(), url: onlineUrl.trim(), prompt: homeworkPrompt.trim() } })} />
+        {editingHomework ? <Action label="إلغاء تعديل الواجب" onPress={() => { setEditingHomework(null); setBookId(null); setHomeworkPrompt(""); setPages(""); setPlatform(""); setOnlineUrl(""); }} /> : null}
         {!resources?.homework.length ? <Text style={styles.empty}>لسه مفيش واجبات.</Text> : resources.homework.map(item => <View key={item.id} style={styles.card}>
           <Text style={styles.cardTitle}>{rows.find(row => row.lesson?.id === item.lessonId)?.lesson?.title ?? "واجب درس"}</Text>
           {item.kind === "online" ? <Action label={item.platform} onPress={() => Linking.openURL(item.url)} /> : <Text style={styles.muted}>{books.find(book => book.id === item.bookId)?.title ?? "الكتاب"} · صفحات {item.pages}</Text>}
           {item.prompt ? <Text style={styles.muted}>{item.prompt}</Text> : null}
+          <Action label="تعديل الواجب" onPress={() => { setEditingHomework(item.id); setLessonId(item.lessonId); setSubjectId(rows.find(row => row.lesson?.id === item.lessonId)?.subject.id ?? null); setHomeworkPrompt(item.prompt); if (item.kind === "online") { setBookId(null); setPlatform(item.platform); setOnlineUrl(item.url); setPages(""); } else { setBookId(item.bookId); setPages(item.pages); setPlatform(""); setOnlineUrl(""); } }} />
         </View>)}
       </> : section === "mistakes" ? <>
         <Text style={styles.section}>سؤال جديد في كشكول الأخطاء</Text>
