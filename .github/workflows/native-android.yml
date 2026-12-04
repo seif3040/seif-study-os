@@ -37,6 +37,8 @@ jobs:
         run: |
           pnpm install --no-frozen-lockfile
           pnpm --dir mobile install --frozen-lockfile
+          cd mobile
+          npm install react-native-screens@~4.16.0 --legacy-peer-deps --no-save
       - name: Typecheck native application
         run: pnpm --dir mobile check
       - name: Verify JavaScript bundle
