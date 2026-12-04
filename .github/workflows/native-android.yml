@@ -1,0 +1,93 @@
+name: Native Android candidate
+on:
+  push:
+    branches: [codex/mobile-page-parity-2026-12-02]
+    paths: ['mobile/**', '.github/workflows/native-android.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: seif-native-candidate
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CI: '1'
+      EXPO_PUBLIC_API_BASE_URL: https://seif-study-os.vercel.app
+      ANDROID_SIGNING_PASSWORD: ${{ secrets.ANDROID_SIGNING_PASSWORD }}
+      ANDROID_KEYSTORE_PATH: /tmp/seif-study-native.p12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+          log-accepted-android-sdk-licenses: false
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install dependencies
+        run: |
+          pnpm install --no-frozen-lockfile
+          pnpm --dir mobile install --frozen-lockfile
+      - name: Typecheck native application
+        run: pnpm --dir mobile check
+      - name: Verify JavaScript bundle
+        run: cd mobile && npx expo export --platform android --output-dir /tmp/seif-native-bundle-check
+      - name: Generate Android project
+        run: |
+          cd mobile
+          npx expo prebuild --platform android --no-install --clean
+          node scripts/configure-release.cjs
+      - name: Restore existing signing key
+        run: |
+          set -euo pipefail
+          test -n "$ANDROID_SIGNING_PASSWORD"
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in mobile-signing/seif-study.p12.enc -out "$ANDROID_KEYSTORE_PATH" -pass env:ANDROID_SIGNING_PASSWORD
+      - name: Configure Maven Central mirror
+        run: |
+          mkdir -p "$HOME/.gradle/init.d"
+          cp mobile/scripts/cloud-mirror.gradle "$HOME/.gradle/init.d/cloud-mirror.gradle"
+      - name: Build signed Android APK
+        run: |
+          cd mobile/android
+          chmod +x gradlew
+          ./gradlew :app:assembleRelease --no-daemon --build-cache -PreactNativeArchitectures=arm64-v8a,x86_64
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk
+          cp app/build/outputs/apk/release/app-release.apk ../seif-study-native.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-apk
+          path: mobile/seif-study-native.apk
+          if-no-files-found: error
+          retention-days: 14
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Verify app launch on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          script: bash mobile/scripts/smoke-android.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-device-verification
+          path: native-smoke/
+          retention-days: 14
+      - name: Remove decrypted signing key
+        if: always()
+        run: rm -f "$ANDROID_KEYSTORE_PATH"
