@@ -5,10 +5,10 @@ on:
     paths: ['mobile/**', '.github/workflows/native-android.yml']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: seif-native-candidate
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -18,6 +18,7 @@ jobs:
       EXPO_PUBLIC_API_BASE_URL: https://seif-study-os.vercel.app
       ANDROID_SIGNING_PASSWORD: ${{ secrets.ANDROID_SIGNING_PASSWORD }}
       ANDROID_KEYSTORE_PATH: /tmp/seif-study-native.p12
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -89,6 +90,12 @@ jobs:
           name: native-device-verification
           path: native-smoke/
           retention-days: 14
+      - name: Publish tested APK to permanent download
+        run: |
+          if ! gh release view native-android-preview --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create native-android-preview --repo "$GITHUB_REPOSITORY" --prerelease --title 'Seif Study Native Android' --notes 'Android study app; install seif-study-native.apk.' --target "$GITHUB_SHA"
+          fi
+          gh release upload native-android-preview mobile/seif-study-native.apk --clobber --repo "$GITHUB_REPOSITORY"
       - name: Remove decrypted signing key
         if: always()
         run: rm -f "$ANDROID_KEYSTORE_PATH"
