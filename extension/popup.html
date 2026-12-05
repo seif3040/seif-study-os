@@ -5,11 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>متابعة الدروس</title>
   <link rel="stylesheet" href="popup.css">
-  <link rel="stylesheet" href="pdf-panel.css">
 </head>
 <body>
   <header>
-    <h1>متابعة الدروس</h1>
+    <h1>متابعة الدروس <small>v1.9</small></h1>
     <label class="theme" for="theme">المظهر
       <select id="theme"><option value="graphite">جرافيت</option><option value="violet">بنفسجي</option><option value="light">فاتح</option></select>
     </label>
@@ -36,19 +35,6 @@
       <form id="note"><label>ملاحظة عند موضع الفيديو <textarea id="text" maxlength="1000" required></textarea></label><button>احفظ الملاحظة</button></form>
     </details>
   </section>
-  <section class="pdf-panel">
-    <h2>ملزمة الدرس PDF</h2>
-    <div class="row actions">
-      <label class="pdf-pick">افتح PDF من الجهاز<input id="pdf-file" type="file" accept="application/pdf,.pdf"></label>
-      <button id="pdf-remove" class="secondary" hidden>إزالة الملف</button>
-      <a id="pdf-tab" target="_blank" rel="noopener" hidden>تبويب كامل</a>
-    </div>
-    <p id="pdf-status" class="muted" role="status"></p>
-    <button id="pdf-workspace">افتح PDF جنب الفيديو</button>
-    <iframe id="pdf-viewer" title="ملزمة الدرس" hidden></iframe>
-    <p class="muted pdf-help">التتبع بيكمل زي ما هو. أدوات التعليم والحفظ بتعتمد على عارض المتصفح.</p>
-  </section>
-  <script type="module" src="pdf-panel.js"></script>
   <a id="open-site" href="https://seif-study-os.vercel.app/study-video" target="_blank" rel="noopener">افتح فيديو المذاكرة</a>
   <script type="module" src="popup.js"></script>
 </body>

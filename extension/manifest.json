@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "Seif Study OS · متابعة الدروس v2.2",
-  "version": "2.2",
+  "name": "Seif Study OS · متابعة الدروس v1.9",
+  "version": "1.9.0",
   "description": "احفظ مكانك ووقت مشاهدتك على منصات المدرسين.",
   "permissions": [
     "activeTab",
@@ -37,23 +37,5 @@
   "side_panel": {
     "default_path": "popup.html"
   },
-  "web_accessible_resources": [
-    {
-      "resources": [
-        "pdf-workspace.html",
-        "pdf-panel.css",
-        "pdf-panel.js",
-        "popup.css",
-        "pdf-editor.html",
-        "pdf-editor.js",
-        "pdf.worker.mjs",
-        "cmaps/*",
-        "standard_fonts/*"
-      ],
-      "matches": [
-        "https://*/*"
-      ],
-      "use_dynamic_url": true
-    }
-  ]
+  "web_accessible_resources": []
 }

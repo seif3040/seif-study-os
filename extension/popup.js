@@ -228,23 +228,3 @@ async function initialize(tab, key, controls, signal) {
     chrome.storage.onChanged.removeListener(onStorage);
   }, { once: true });
 }
-
-byId("pdf-workspace").addEventListener("click", async () => {
-  try {
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    if (!tab?.id || !tab.url?.startsWith("https://")) {
-      status.textContent = "افتح منصة الدرس في التابة الحالية الأول.";
-      return;
-    }
-    const origin = new URL(tab.url).origin + "/*";
-    const allowed = await chrome.permissions.contains({ origins: [origin] });
-    if (!allowed && !await chrome.permissions.request({ origins: [origin] })) {
-      status.textContent = "اسمح للإضافة على منصة الدرس عشان تظهر مساحة المذاكرة.";
-      return;
-    }
-    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["workspace.js"] });
-    status.textContent = "مساحة المذاكرة اتفتحت في صفحة الفيديو. دوس ملء الشاشة من الشريط اللي فوقها.";
-  } catch {
-    status.textContent = "تعذّر فتح المساحة داخل المنصة. تقدر تفتح الـPDF من الإضافة أو في تبويب كامل.";
-  }
-});
