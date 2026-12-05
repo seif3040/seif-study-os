@@ -8,6 +8,7 @@ import { DailyPrayers } from "@/components/daily-prayers";
 import { DailyQuran } from "@/components/daily-quran";
 import { TodayNotices } from "@/components/today-notices";
 import { DayStudy } from "@/components/day-study";
+import { TodayAssessments } from "@/components/today-assessments";
 
 const target = Date.parse("2027-05-01T00:00:00Z");
 export default function TodayScreen() {
@@ -44,6 +45,7 @@ export default function TodayScreen() {
       <Action label="جدول الحصص" onPress={() => router.push("/lesson-sources")} />
       <TodayNotices day={weekDay} />
       <DayStudy day={weekDay} />
+      <TodayAssessments day={weekDay} />
       <DailyQuran day={weekDay} />
       <DailyPrayers day={weekDay} />
       <Text style={styles.section}>مهام النهارده</Text>
