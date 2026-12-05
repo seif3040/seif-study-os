@@ -1,9 +1,14 @@
 import { useAppTheme } from "@/lib/app-theme";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { ScreenContainer } from "@/components/screen-container";
 import { colors } from "@/constants/theme";
 import { trpc } from "@/lib/trpc";
+import { DailyPrayers } from "@/components/daily-prayers";
+import { DailyQuran } from "@/components/daily-quran";
+import { TodayNotices } from "@/components/today-notices";
+import { DayStudy } from "@/components/day-study";
+import { TodayAssessments } from "@/components/today-assessments";
 
 const target = Date.parse("2027-05-01T00:00:00Z");
 export default function TodayScreen() {
@@ -11,15 +16,17 @@ export default function TodayScreen() {
   if (stylesTheme !== theme) { styles = buildStyles(); stylesTheme = theme; }
   const utils = trpc.useUtils();
   const summary = trpc.dashboard.summary.useQuery();
+  const homeworkQuery = trpc.tasks.list.useQuery();
   const video = trpc.video.open.useQuery();
   const weekDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
   const weekData = trpc.dashboard.weeklyStudy.useQuery({ day: weekDay });
   const weekSave = trpc.dashboard.saveWeeklyStudy.useMutation({ onSuccess: () => weekData.refetch() });
   const reviews = trpc.studyPlan.examReviews.useQuery();
-  const complete = trpc.tasks.complete.useMutation({ onSuccess: () => utils.dashboard.summary.invalidate() });
+  const complete = trpc.tasks.complete.useMutation({ onSuccess: () => { void utils.dashboard.summary.invalidate(); void utils.tasks.list.invalidate(); } });
   const reopen = trpc.tasks.reopen.useMutation({ onSuccess: () => utils.dashboard.summary.invalidate() });
   const review = trpc.studyPlan.review.useMutation({ onSuccess: () => utils.studyPlan.examReviews.invalidate() });
   const data = summary.data;
+  const homework = (homeworkQuery.data ?? []).filter(task => task.category === "واجب" && task.status === "open").sort((a, b) => (a.deadline?.getTime() ?? Infinity) - (b.deadline?.getTime() ?? Infinity) || a.id - b.id);
   const tasks = data?.todaysTasks ?? [];
   const finished = tasks.filter(task => task.status === "completed").length;
   const progress = tasks.length ? Math.round(finished * 100 / tasks.length) : 0;
@@ -28,11 +35,19 @@ export default function TodayScreen() {
   return <ScreenContainer><ScrollView contentContainerStyle={styles.content}>
     <Pressable onPress={() => router.back()}><Text style={styles.back}>رجوع</Text></Pressable>
     <View style={styles.hero}><Text style={styles.heroDate}>{new Intl.DateTimeFormat("ar-EG", { timeZone: "Africa/Cairo", dateStyle: "full" }).format(new Date())}</Text><Text style={styles.heroTitle}>النهارده</Text><Text style={styles.heroHint}>إنجاز اليوم: {progress}% · {finished} من {tasks.length} مهام خلصت</Text><Action label={data?.ongoingPomodoro ? "كمّل جلسة التركيز" : "ابدأ بومودورو"} onPress={() => router.push("/(tabs)/focus")} /></View>
-    {video.data?.[0] ? <View style={styles.card}><Text style={styles.cardTitle}>Continue your last lesson</Text><Text style={styles.muted}>{video.data[0].lessonTitle}</Text><Action label="Resume study" onPress={() => router.push({ pathname: "/video", params: { subject: video.data![0].subject, lesson: video.data![0].lessonTitle } } as never)} /></View> : null}
-    <View style={styles.card}><Text style={styles.cardTitle}>Weekly study plan</Text>{weekData.isLoading ? <ActivityIndicator color={colors.primary} /> : weekData.data ? <><Text style={styles.muted}>Effort: {weekData.data.effort}</Text><View style={styles.actions}>{(["light", "normal", "focused"] as const).map(effort => <Action key={effort} label={effort} disabled={weekSave.isPending} onPress={() => weekSave.mutate({ week: weekData.data!.week, effort })} />)}</View>{weekData.data.suggestions.slice(0, 3).map(item => <Text key={String(item.id)} style={styles.muted}>{item.title} · {item.minutes} min</Text>)}</> : <Action label="Retry weekly plan" onPress={() => weekData.refetch()} />}</View>
+    {video.data?.[0] ? <View style={styles.card}><Text style={styles.cardTitle}>كمّل آخر درس بدأت فيه</Text><Text style={styles.muted}>{video.data[0].lessonTitle}</Text><Action label="كمّل المذاكرة" onPress={() => router.push({ pathname: "/video", params: { subject: video.data![0].subject, lesson: video.data![0].lessonTitle } } as never)} /></View> : null}
+    <View style={styles.card}><Text style={styles.cardTitle}>خطة المذاكرة الأسبوعية</Text>{weekData.isLoading ? <ActivityIndicator color={colors.primary} /> : weekData.data ? <><Text style={styles.muted}>مستوى المجهود: {weekData.data.effort === "light" ? "خفيف" : weekData.data.effort === "focused" ? "مكثف" : "عادي"}</Text><View style={styles.actions}>{(["light", "normal", "focused"] as const).map(effort => <Action key={effort} label={effort === "light" ? "خفيف" : effort === "focused" ? "مكثف" : "عادي"} disabled={weekSave.isPending} onPress={() => weekSave.mutate({ week: weekData.data!.week, effort })} />)}</View>{weekData.data.suggestions.slice(0, 3).map(item => <Text key={String(item.id)} style={styles.muted}>{item.title} · {item.minutes} دقيقة</Text>)}</> : <Action label="إعادة تحميل الخطة الأسبوعية" onPress={() => weekData.refetch()} />}</View>
     {summary.isLoading ? <ActivityIndicator color={colors.primary} /> : summary.isError ? <Action label="إعادة تحميل اليوم" onPress={() => summary.refetch()} /> : <>
       <View style={styles.card}><Text style={styles.cardTitle}>نهاية رحلة البكالوريا</Text><Text style={styles.muted}>التاريخ المستهدف: ١ مايو ٢٠٢٧</Text><Text style={styles.strong}>{remaining > 0 ? `باقي ${remaining} يوم` : remaining === 0 ? "وصلنا للتاريخ المستهدف" : "العد التنازلي انتهى"}</Text></View>
       <View style={styles.metrics}><Metric label="وقت المذاكرة" value={`${data?.metrics.studyMinutes ?? 0} دقيقة`} /><Metric label="دروس مكتملة" value={String(data?.metrics.lessonsCompleted ?? 0)} /><Metric label="سلسلة المذاكرة" value={`${data?.metrics.currentStreak ?? 0} يوم`} /><Metric label="رصيد Coins" value={String(data?.coins.balance ?? 0)} /></View>
+      <Text style={styles.section}>الواجبات القادمة</Text>
+      {homeworkQuery.isLoading ? <ActivityIndicator color={colors.primary} /> : homeworkQuery.isError ? <Action label="إعادة تحميل الواجبات" onPress={() => void homeworkQuery.refetch()} /> : !homework.length ? <Text style={styles.empty}>الواجب هيظهر هنا أول ما تسجّل حضور حصة.</Text> : homework.map(task => { const parts = (task.description ?? "").split("\n"); const last = parts[parts.length - 1] ?? ""; const candidate = last.startsWith("رابط الواجب: ") ? last.slice("رابط الواجب: ".length).trim() : task.title.startsWith("شاهد محاضرة الأونلاين · ") ? last.trim() : ""; const url = /^https?:\/\/[^\s]+$/i.test(candidate) ? candidate : null; return <View key={task.id} style={styles.card}><Text style={styles.cardTitle}>{task.title}</Text>{task.description ? <Text style={styles.muted}>{url ? parts.slice(0, -1).join("\n") : task.description}</Text> : null}{task.deadline ? <Text style={styles.muted}>{new Date(task.deadline).getTime() < Date.now() ? "متأخر · " : "التسليم · "}{new Intl.DateTimeFormat("ar-EG", { timeZone: "Africa/Cairo", dateStyle: "medium", timeStyle: "short" }).format(new Date(task.deadline))}</Text> : <Text style={styles.muted}>ميعاد التسليم لسه مش محدد</Text>}<View style={styles.actions}>{url ? <Action label="افتح الواجب" onPress={() => void Linking.openURL(url)} /> : null}<Action label="تعديل التسليم" onPress={() => router.push({ pathname: "/task/[id]", params: { id: String(task.id) } })} /><Action label="خلصت" disabled={complete.isPending} onPress={() => complete.mutate({ taskId: task.id })} /></View></View>; })}
+      <Action label="جدول الحصص" onPress={() => router.push("/lesson-sources")} />
+      <TodayNotices day={weekDay} />
+      <DayStudy day={weekDay} />
+      <TodayAssessments day={weekDay} />
+      <DailyQuran day={weekDay} />
+      <DailyPrayers day={weekDay} />
       <Text style={styles.section}>مهام النهارده</Text>
       {!tasks.length ? <Text style={styles.empty}>مفيش مهام مجدولة النهارده.</Text> : tasks.map(task => <View key={task.id} style={styles.task}><View style={styles.taskBody}><Text style={[styles.taskTitle, task.status === "completed" && styles.done]}>{task.title}</Text>{task.priority === "urgent" ? <Text style={styles.urgent}>عاجلة</Text> : null}</View><Action label={task.status === "completed" ? "إلغاء الإكمال" : "خلصت"} disabled={complete.isPending || reopen.isPending} onPress={() => task.status === "completed" ? reopen.mutate({ taskId: task.id }) : complete.mutate({ taskId: task.id })} /></View>)}
       <Action label="افتح التقويم" onPress={() => router.push("/calendar")} />
