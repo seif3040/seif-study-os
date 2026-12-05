@@ -5,6 +5,7 @@ import { ScreenContainer } from "@/components/screen-container";
 import { colors } from "@/constants/theme";
 import { trpc } from "@/lib/trpc";
 import { DailyPrayers } from "@/components/daily-prayers";
+import { DailyQuran } from "@/components/daily-quran";
 
 const target = Date.parse("2027-05-01T00:00:00Z");
 export default function TodayScreen() {
@@ -39,6 +40,7 @@ export default function TodayScreen() {
       <Text style={styles.section}>الواجبات القادمة</Text>
       {homeworkQuery.isLoading ? <ActivityIndicator color={colors.primary} /> : homeworkQuery.isError ? <Action label="إعادة تحميل الواجبات" onPress={() => void homeworkQuery.refetch()} /> : !homework.length ? <Text style={styles.empty}>الواجب هيظهر هنا أول ما تسجّل حضور حصة.</Text> : homework.map(task => { const parts = (task.description ?? "").split("\n"); const last = parts[parts.length - 1] ?? ""; const candidate = last.startsWith("رابط الواجب: ") ? last.slice("رابط الواجب: ".length).trim() : task.title.startsWith("شاهد محاضرة الأونلاين · ") ? last.trim() : ""; const url = /^https?:\/\/[^\s]+$/i.test(candidate) ? candidate : null; return <View key={task.id} style={styles.card}><Text style={styles.cardTitle}>{task.title}</Text>{task.description ? <Text style={styles.muted}>{url ? parts.slice(0, -1).join("\n") : task.description}</Text> : null}{task.deadline ? <Text style={styles.muted}>{new Date(task.deadline).getTime() < Date.now() ? "متأخر · " : "التسليم · "}{new Intl.DateTimeFormat("ar-EG", { timeZone: "Africa/Cairo", dateStyle: "medium", timeStyle: "short" }).format(new Date(task.deadline))}</Text> : <Text style={styles.muted}>ميعاد التسليم لسه مش محدد</Text>}<View style={styles.actions}>{url ? <Action label="افتح الواجب" onPress={() => void Linking.openURL(url)} /> : null}<Action label="تعديل التسليم" onPress={() => router.push({ pathname: "/task/[id]", params: { id: String(task.id) } })} /><Action label="خلصت" disabled={complete.isPending} onPress={() => complete.mutate({ taskId: task.id })} /></View></View>; })}
       <Action label="جدول الحصص" onPress={() => router.push("/lesson-sources")} />
+      <DailyQuran day={weekDay} />
       <DailyPrayers day={weekDay} />
       <Text style={styles.section}>مهام النهارده</Text>
       {!tasks.length ? <Text style={styles.empty}>مفيش مهام مجدولة النهارده.</Text> : tasks.map(task => <View key={task.id} style={styles.task}><View style={styles.taskBody}><Text style={[styles.taskTitle, task.status === "completed" && styles.done]}>{task.title}</Text>{task.priority === "urgent" ? <Text style={styles.urgent}>عاجلة</Text> : null}</View><Action label={task.status === "completed" ? "إلغاء الإكمال" : "خلصت"} disabled={complete.isPending || reopen.isPending} onPress={() => task.status === "completed" ? reopen.mutate({ taskId: task.id }) : complete.mutate({ taskId: task.id })} /></View>)}
